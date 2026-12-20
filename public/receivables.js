@@ -8,14 +8,14 @@ async function request(path, options) {
   if (!response.ok) throw new Error(data.error || "Request failed.");
   return data;
 }
-function render(assessment) {
+function money(minor, currency) {\n  const digits = new Intl.NumberFormat("en", {style:"currency", currency}).resolvedOptions().maximumFractionDigits;\n  return new Intl.NumberFormat("en", {style:"currency", currency}).format(minor / (10 ** digits));\n}\nfunction render(assessment) {
   if (!assessment) { output.innerHTML = '<p class="empty">No assessment has been run.</p>'; return; }
   const totals = Object.entries(assessment.totals || {});
   output.innerHTML = `
-    <div class="summary-grid">${totals.map(([currency, total]) => `<div><b>${(total.outstandingMinor/100).toFixed(2)} ${esc(currency)}</b><span>Outstanding · ${total.invoiceCount} invoices</span><small>${(total.overdueMinor/100).toFixed(2)} overdue</small></div>`).join("")}</div>
+    <div class="summary-grid">${totals.map(([currency, total]) => `<div><b>${${money(total.outstandingMinor, currency)}</b><span>Outstanding · ${total.invoiceCount} invoices</span><small>${${money(total.overdueMinor, currency)}} overdue</small></div>`).join("")}</div>
     <h3>Invoice assessment</h3>
     <div class="table-wrap"><table><thead><tr><th>Invoice</th><th>Customer</th><th>Due</th><th>Outstanding</th><th>Status</th></tr></thead><tbody>
-    ${assessment.invoices.map(item => `<tr><td>${esc(item.invoiceId)}</td><td>${esc(item.customerId)}</td><td>${esc(item.dueDate)}</td><td>${(item.outstandingMinor/100).toFixed(2)} ${esc(item.currency)}</td><td>${esc(item.status.replaceAll("_"," "))}</td></tr>`).join("")}
+    ${assessment.invoices.map(item => `<tr><td>${esc(item.invoiceId)}</td><td>${esc(item.customerId)}</td><td>${esc(item.dueDate)}</td><td>${${money(item.outstandingMinor, item.currency)}</td><td>${esc(item.status.replaceAll("_"," "))}</td></tr>`).join("")}
     </tbody></table></div>
     <h3>Exceptions</h3>
     ${assessment.exceptions.length || assessment.unmatchedPayments.length ? `<ul>${[...assessment.exceptions.map(x=>({kind:x.type,id:x.paymentId||x.invoiceId})),...assessment.unmatchedPayments.map(x=>({kind:x.reason,id:x.paymentId}))].map(x=>`<li>${esc(x.kind)} — ${esc(x.id)}</li>`).join("")}</ul>` : "<p>No exceptions detected in the supplied records.</p>"}
