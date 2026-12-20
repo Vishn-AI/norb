@@ -221,3 +221,43 @@ test("delivery records provider acceptance and uses an idempotency key", async (
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("failed specialist work is visible and can be retried", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "norbert-retry-"));
+  const originalFetch = globalThis.fetch;
+  const oldBase = process.env.NORBERT_MODEL_BASE_URL;
+  const oldKey = process.env.NORBERT_MODEL_API_KEY;
+  const oldName = process.env.NORBERT_MODEL_NAME;
+  try {
+    const store = new JsonStore(directory);
+    await store.init();
+    const responsibility = {
+      ...createResponsibility({ title: "Proposal", objective: "Prepare proposal" }),
+      type: "client_proposal",
+      input: { clientName: "Example", clientRequest: "We need a website redesign. It should improve customer enquiries.", businessProfile: {} }
+    };
+    await store.createResponsibility(responsibility);
+    process.env.NORBERT_MODEL_BASE_URL = "https://provider.example/v1";
+    process.env.NORBERT_MODEL_API_KEY = "test-key";
+    process.env.NORBERT_MODEL_NAME = "test-model";
+    globalThis.fetch = async () => new Response("provider unavailable", { status: 503 });
+    const failed = await advanceResponsibility(store, responsibility.id);
+    assert.equal(failed.stopped, "worker_failed");
+    assert.equal(failed.responsibility.status, "blocked");
+    assert.equal(failed.responsibility.operations.at(-1).state, "failed");
+    delete process.env.NORBERT_MODEL_BASE_URL;
+    delete process.env.NORBERT_MODEL_API_KEY;
+    delete process.env.NORBERT_MODEL_NAME;
+    globalThis.fetch = originalFetch;
+    const retried = await advanceResponsibility(store, responsibility.id);
+    assert.equal(retried.responsibility.currentState.stage, "proposal_prepared");
+    assert.equal(retried.responsibility.operations.at(-1).state, "succeeded");
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (oldBase === undefined) delete process.env.NORBERT_MODEL_BASE_URL; else process.env.NORBERT_MODEL_BASE_URL = oldBase;
+    if (oldKey === undefined) delete process.env.NORBERT_MODEL_API_KEY; else process.env.NORBERT_MODEL_API_KEY = oldKey;
+    if (oldName === undefined) delete process.env.NORBERT_MODEL_NAME; else process.env.NORBERT_MODEL_NAME = oldName;
+    await rm(directory, { recursive: true, force: true });
+  }
+});
