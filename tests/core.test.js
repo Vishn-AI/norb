@@ -118,6 +118,7 @@ test("inference fallback extracts requirements with exact source provenance", as
   const request = "We need a website redesign. It should improve customer enquiries.";
   const result = await analyseClientRequest(request, {});
   assert.equal(result.engine, "deterministic_fallback");
+  assert.ok(!result.missingInformation.includes("Business objective and success measure"));
   assert.ok(result.requirements.length >= 2);
   for (const requirement of result.requirements) {
     assert.ok(request.includes(requirement.sourceQuote));
