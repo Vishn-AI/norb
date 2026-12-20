@@ -11,7 +11,7 @@ import { sendProposalEmail, validateEmail, proposalContentHash } from "./core/de
 import { assessReceivables } from "./core/operations.js";
 
 const root = resolve(fileURLToPath(new URL("../public", import.meta.url)));
-const store = new JsonStore(process.env.NORBERT_DATA_DIR || resolve(".norbert-data"));
+const store = new JsonStore(process.env.SESHA_DATA_DIR || resolve(".sesha-data"));
 await store.init();
 
 const json = (res, status, data) => {
@@ -31,7 +31,7 @@ function safeId(value) { return typeof value === "string" && /^[a-f0-9-]{36}$/i.
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://localhost");
-    if (req.method === "GET" && url.pathname === "/api/health") return json(res, 200, { ok: true, service: "norbert-uno", persistence: "local-json", mode: "local-development", modelProviderConfigured: Boolean(process.env.NORBERT_MODEL_BASE_URL && process.env.NORBERT_MODEL_API_KEY && process.env.NORBERT_MODEL_NAME), emailDeliveryConfigured: Boolean(process.env.NORBERT_EMAIL_API_KEY && process.env.NORBERT_EMAIL_FROM) });
+    if (req.method === "GET" && url.pathname === "/api/health") return json(res, 200, { ok: true, service: "sesha-uno", persistence: "local-json", mode: "local-development", modelProviderConfigured: Boolean(process.env.SESHA_MODEL_BASE_URL && process.env.SESHA_MODEL_API_KEY && process.env.SESHA_MODEL_NAME), emailDeliveryConfigured: Boolean(process.env.SESHA_EMAIL_API_KEY && process.env.SESHA_EMAIL_FROM) });
     if (req.method === "GET" && url.pathname === "/api/operations/receivables/latest") {
       const assessments = (await store.listReceivablesAssessments()).slice(0, 1);
       return json(res, 200, { assessment: assessments[0] || null });
@@ -73,12 +73,12 @@ const server = createServer(async (req, res) => {
       if (!responsibility) return json(res, 404, { error: "Responsibility not found." });
       if (exportMatch[2] === "requirements.csv") {
         const csv = requirementsCsv(responsibility);
-        res.writeHead(200, { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="norbert-requirements.csv"', "cache-control": "no-store" });
+        res.writeHead(200, { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="sesha-requirements.csv"', "cache-control": "no-store" });
         return res.end(csv);
       }
       const asset = (await store.listAssets()).find(item => item.responsibilityId === responsibility.id && item.type === "proposal_draft");
       if (!asset) return json(res, 404, { error: "Proposal asset not found." });
-      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "content-disposition": 'attachment; filename="norbert-proposal.html"', "cache-control": "no-store" });
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "content-disposition": 'attachment; filename="sesha-proposal.html"', "cache-control": "no-store" });
       return res.end(proposalHtml(asset));
     }
 
@@ -141,7 +141,7 @@ const server = createServer(async (req, res) => {
         if (index < 0) throw new Error("Responsibility disappeared during approval.");
         state.responsibilities[index] = updated;
       });
-      return json(res, 200, { responsibility: updated, approval, message: "External email delivery approved. Norbert has not sent it yet." });
+      return json(res, 200, { responsibility: updated, approval, message: "External email delivery approved. Sesha has not sent it yet." });
     }
 
     const deliverMatch = url.pathname.match(/^\/api\/responsibilities\/([a-f0-9-]{36})\/deliver$/i);
@@ -155,9 +155,9 @@ const server = createServer(async (req, res) => {
       if (!asset || proposalContentHash(asset.content) !== approval.contentHash) return json(res, 409, { error: "The approved proposal changed. Review and approve the current version again." });
       const delivery = await sendProposalEmail({
         asset, recipient: approval.recipient,
-        apiKey: process.env.NORBERT_EMAIL_API_KEY,
-        from: process.env.NORBERT_EMAIL_FROM,
-        idempotencyKey: "norbert-" + responsibility.id + "-" + asset.id
+        apiKey: process.env.SESHA_EMAIL_API_KEY,
+        from: process.env.SESHA_EMAIL_FROM,
+        idempotencyKey: "sesha-" + responsibility.id + "-" + asset.id
       });
       const next = appendEvent({ ...responsibility, delivery, currentState: { ...responsibility.currentState, stage: "provider_accepted" } }, "delivery_provider_accepted", { provider: delivery.provider, providerMessageId: delivery.providerMessageId, recipient: delivery.recipient });
       const updated = { ...next, status: "blocked" };
@@ -199,14 +199,14 @@ server.requestTimeout = 30_000;
 server.headersTimeout = 35_000;
 server.keepAliveTimeout = 5_000;
 server.listen(port, host, () => {
-  console.log(`Norbert Uno listening at http://${host}:${port}`);
+  console.log(`Sesha Uno listening at http://${host}:${port}`);
 });
 
 for (const signal of ["SIGINT", "SIGTERM"]) {
   process.on(signal, () => {
     server.close(error => {
       if (error) {
-        console.error("Norbert shutdown failed:", error);
+        console.error("Sesha shutdown failed:", error);
         process.exitCode = 1;
       }
     });
