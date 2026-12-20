@@ -49,8 +49,8 @@ The user must approve the exact proposal version and recipient before the send e
 
 This is not production-ready and does not yet complete the full Client Proposal Delivery responsibility.
 
-- No external proposal delivery or provider confirmation.
-- The approval action records internal draft review only.
+- Live email delivery has not been configured or tested in this environment; no recipient inbox-delivery confirmation is implemented.
+- The provider adapter records acceptance and message ID only; that is not proof of recipient receipt.
 - No production identity, tenant isolation, role-based permissions or security review.
 - Local JSON persistence is not a multi-process or distributed durable database.
 - No scheduled execution, event-driven continuation or autonomous follow-up.
