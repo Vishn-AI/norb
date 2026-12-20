@@ -1,6 +1,6 @@
-# Norbert Uno
+# Sesha
 
-Norbert is Vishn's operational responsibility system. Its unit of work is a persistent responsibility, not a chat turn. The current product includes a local client-proposal workflow and tested foundations for dependency-aware planning and specialist execution.
+Sesha is Vishn's operational responsibility system. Its unit of work is a persistent responsibility, not a chat turn. The current product includes a local client-proposal workflow and tested foundations for dependency-aware planning and specialist execution.
 
 ## Run locally
 
@@ -12,7 +12,7 @@ npm run check
 npm start
 ```
 
-Open `http://127.0.0.1:4177`. Local state is stored in `.norbert-data/state.json` unless `NORBERT_DATA_DIR` is set.
+Open `http://127.0.0.1:4177`. Local state is stored in `.sesha-data/state.json` unless `SESHA_DATA_DIR` is set.
 
 ## Current product workflow
 
@@ -34,11 +34,11 @@ Open `http://127.0.0.1:4177`. Local state is stored in `.norbert-data/state.json
 - Each worker receives a deterministic idempotency key. Integrations must honor it to deduplicate retries after a process interruption.
 - External tasks require task-specific approval. Planning never grants authority to execute.
 
-These primitives are not yet wired into a general-purpose autonomous scheduler or a live integration registry.
+These primitives are not yet wired into a general-purpose autonomous scheduler or a live integration registry. The receivables control is available in the web interface and persists each submitted assessment.
 
 ## Receivables operations API
 
-Norbert now includes a deterministic receivables assessment endpoint:
+Sesha now includes a deterministic receivables assessment endpoint:
 
 - `POST /api/operations/receivables/assess` accepts `asOf`, `invoices` and `payments`.
 - `GET /api/operations/receivables/latest` returns the latest persisted assessment.
@@ -50,11 +50,11 @@ This is a bounded reconciliation control, not a bank integration: it does not es
 
 ## Model inference
 
-Configure `NORBERT_MODEL_BASE_URL`, `NORBERT_MODEL_API_KEY` and `NORBERT_MODEL_NAME` to enable model-assisted extraction through an OpenAI-compatible endpoint. Without all three, Norbert uses a labelled deterministic fallback. Model requirements are accepted only when exact source quotations can be validated. Human review remains required.
+Configure `SESHA_MODEL_BASE_URL`, `SESHA_MODEL_API_KEY` and `SESHA_MODEL_NAME` to enable model-assisted extraction through an OpenAI-compatible endpoint. Without all three, Sesha uses a labelled deterministic fallback. Model requirements are accepted only when exact source quotations can be validated. Human review remains required.
 
 ## Email delivery
 
-Configure `NORBERT_EMAIL_API_KEY` and `NORBERT_EMAIL_FROM` to enable Resend. A user must approve the exact proposal version and recipient. The content hash is checked before sending and an idempotency key is used. Provider acceptance is not proof of inbox delivery.
+Configure `SESHA_EMAIL_API_KEY` and `SESHA_EMAIL_FROM` to enable Resend. A user must approve the exact proposal version and recipient. The content hash is checked before sending and an idempotency key is used. Provider acceptance is not proof of inbox delivery.
 
 ## Current limits — not production-ready
 
@@ -70,4 +70,4 @@ Do not use confidential production client data until access controls, tenant iso
 
 ## Engineering standard
 
-Norbert distinguishes proposed, prepared, approved, executed, provider-accepted and independently verified states. It preserves evidence and uncertainty. It must never convert a generated claim into a verified business outcome.
+Sesha distinguishes proposed, prepared, approved, executed, provider-accepted and independently verified states. It preserves evidence and uncertainty. It must never convert a generated claim into a verified business outcome.
