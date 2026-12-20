@@ -7,6 +7,9 @@ import { JsonStore } from "../src/core/store.js";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { analyseClientRequest } from "../src/core/inference.js";
+import { requirementsCsv, proposalHtml } from "../src/core/export.js";
+import { sendProposalEmail, validateEmail, proposalContentHash } from "../src/core/delivery.js";
 
 test("responsibility is a persisted lifecycle object with objective and desired state", () => {
   const item = createResponsibility({ title: "Proposal", objective: "Prepare a client proposal" });
@@ -103,5 +106,118 @@ test("controller refuses unknown responsibility without running a worker", async
     await assert.rejects(() => advanceResponsibility(store, "missing"), /Responsibility not found/);
   } finally {
     await rm(directory, { recursive: true, force: true });
+  }
+});
+
+
+test("inference fallback extracts requirements with exact source provenance", async () => {
+  const request = "We need a website redesign. It should improve customer enquiries.";
+  const result = await analyseClientRequest(request, {});
+  assert.equal(result.engine, "deterministic_fallback");
+  assert.ok(result.requirements.length >= 2);
+  for (const requirement of result.requirements) {
+    assert.ok(request.includes(requirement.sourceQuote));
+    assert.equal(requirement.source, "client_request");
+  }
+});
+
+test("model inference rejects unsupported source quotations", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    choices: [{ message: { content: JSON.stringify({
+      requirements: [{ text: "Unsupported claim", category: "deliverable", sourceQuote: "not in request" }],
+      missingInformation: []
+    }) } }]
+  }), { status: 200, headers: { "content-type": "application/json" } });
+  try {
+    await assert.rejects(() => analyseClientRequest("We need a website redesign for our clinic.", {
+      NORBERT_MODEL_BASE_URL: "https://provider.example/v1",
+      NORBERT_MODEL_API_KEY: "test-key",
+      NORBERT_MODEL_NAME: "test-model"
+    }), /exact source quote/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("controller persists analysis metadata and returns it on repeat", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "norbert-analysis-"));
+  try {
+    const store = new JsonStore(directory);
+    await store.init();
+    const responsibility = {
+      ...createResponsibility({ title: "Proposal", objective: "Prepare proposal" }),
+      type: "client_proposal",
+      input: { clientName: "Example", clientRequest: "We need a website redesign. It should improve customer enquiries.", businessProfile: {} }
+    };
+    await store.createResponsibility(responsibility);
+    const first = await advanceResponsibility(store, responsibility.id);
+    assert.equal(first.responsibility.inferenceEngine, "deterministic_fallback");
+    assert.ok(first.responsibility.extraction.requirements.length > 0);
+    const second = await advanceResponsibility(store, responsibility.id);
+    assert.ok(second.extraction.requirements.length > 0);
+    assert.equal(second.asset.id, first.asset.id);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+
+test("confirmed pricing and delivery capacity resolve commercial proposal blockers", () => {
+  const responsibility = createResponsibility({ title: "Proposal", objective: "Prepare proposal" });
+  const result = buildProposal(responsibility, {
+    clientName: "Example Clinic",
+    clientRequest: "We need a website redesign. It should improve customer enquiries.",
+    businessProfile: {
+      name: "North Studio",
+      services: "Website design and development",
+      approvedPricing: "Fixed fee: USD 4,000, subject to signed scope.",
+      deliveryCapacity: "Six weeks after signed approval."
+    }
+  });
+  assert.equal(result.responsibility.status, "awaiting_approval");
+  assert.equal(result.responsibility.currentState.missingInformation.length, 0);
+  assert.ok(result.businessEvidence.id);
+});
+
+test("export functions produce valid escaped business files", () => {
+  const responsibility = {
+    extraction: { requirements: [{ id: "REQ-001", text: 'Build a "site"', category: "deliverable", sourceQuote: 'Build a "site"' }] }
+  };
+  const csv = requirementsCsv(responsibility);
+  assert.match(csv, /""site""/);
+  const html = proposalHtml({ title: "<unsafe>", content: "<script>alert(1)</script>" });
+  assert.doesNotMatch(html, /<script>alert/);
+  assert.match(html, /&lt;script&gt;/);
+});
+
+
+test("delivery requires explicit valid recipient and configured provider credentials", async () => {
+  assert.throws(() => validateEmail("not-an-email"), /valid recipient/);
+  await assert.rejects(() => sendProposalEmail({
+    asset: { id: "asset-1", title: "Proposal", content: "Draft" },
+    recipient: "client@example.com", apiKey: "", from: "", idempotencyKey: "once"
+  }), /not configured/);
+});
+
+test("delivery records provider acceptance and uses an idempotency key", async () => {
+  const originalFetch = globalThis.fetch;
+  let observed;
+  globalThis.fetch = async (url, options) => {
+    observed = { url, options };
+    return new Response(JSON.stringify({ id: "email-provider-123" }), { status: 200 });
+  };
+  try {
+    const delivery = await sendProposalEmail({
+      asset: { id: "asset-1", title: "Proposal", content: "Draft" },
+      recipient: "client@example.com", apiKey: "test-key",
+      from: "Norbert <ops@example.com>", idempotencyKey: "responsibility-asset"
+    });
+    assert.equal(delivery.providerStatus, "accepted");
+    assert.equal(delivery.providerMessageId, "email-provider-123");
+    assert.equal(observed.options.headers["idempotency-key"], "responsibility-asset");
+    assert.equal(proposalContentHash("Draft").length, 64);
+  } finally {
+    globalThis.fetch = originalFetch;
   }
 });

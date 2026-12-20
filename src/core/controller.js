@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { buildProposal } from "./proposal.js";
+import { analyseClientRequest } from "./inference.js";
 
 const MAX_STEPS = 4;
+const activeRuns = new Map();
 
 /**
  * Norbert's bounded responsibility loop.
@@ -30,6 +32,13 @@ function operationRecord(workerId, result) {
 }
 
 export async function advanceResponsibility(store, responsibilityId, options = {}) {
+  if (activeRuns.has(responsibilityId)) return activeRuns.get(responsibilityId);
+  const run = advanceOnce(store, responsibilityId, options);
+  activeRuns.set(responsibilityId, run);
+  try { return await run; } finally { activeRuns.delete(responsibilityId); }
+}
+
+async function advanceOnce(store, responsibilityId, options = {}) {
   const limit = Math.min(MAX_STEPS, Math.max(1, Number(options.maxSteps) || MAX_STEPS));
   let responsibility = await store.getResponsibility(responsibilityId);
   if (!responsibility) throw Object.assign(new Error("Responsibility not found."), { statusCode: 404 });
@@ -45,7 +54,7 @@ export async function advanceResponsibility(store, responsibilityId, options = {
     const alreadyBuilt = responsibility.assetIds?.some(id => id && responsibility.currentState?.stage === "proposal_prepared");
     if (alreadyBuilt) {
       const asset = (await store.listAssets()).find(item => item.id === responsibility.assetIds.at(-1)) ?? null;
-      return { responsibility, operations, asset, extraction: null, stopped: "awaiting_missing_information_or_review" };
+      return { responsibility, operations, asset, extraction: responsibility.extraction || null, stopped: "awaiting_missing_information_or_review" };
     }
 
     if (responsibility.type !== "client_proposal" || responsibility.currentState?.stage !== "intake") {
@@ -55,23 +64,28 @@ export async function advanceResponsibility(store, responsibilityId, options = {
     const worker = WORKERS.proposal_builder;
     if (worker.external) throw new Error("External worker execution is disabled in this runtime.");
     const startedAt = new Date().toISOString();
-    const result = buildProposal(responsibility, responsibility.input);
+    const analysis = await analyseClientRequest(responsibility.input.clientRequest);
+    const result = buildProposal(responsibility, responsibility.input, analysis);
+    const previousAssets = await store.listAssets();
+    result.asset.version = previousAssets.filter(asset => asset.responsibilityId === responsibilityId && asset.type === "proposal_draft").length + 1;
     generatedAsset = result.asset;
     extraction = result.extraction;
     const operation = operationRecord(worker.id, {
       startedAt,
-      summary: { assetId: result.asset.id, requirementCount: result.extraction.requirements.length }
+      summary: { assetId: result.asset.id, requirementCount: result.extraction.requirements.length, inferenceEngine: analysis.engine }
     });
     const withOperation = {
       ...result.responsibility,
       operationIds: [...(result.responsibility.operationIds || []), operation.id],
-      operations: [...(responsibility.operations || []), operation]
+      operations: [...(responsibility.operations || []), operation],
+      extraction: result.extraction,
+      inferenceEngine: analysis.engine
     };
     await store.updateResponsibility(withOperation);
     await store.addAsset(result.asset);
     await store.transaction(state => {
       state.evidence ??= [];
-      state.evidence.push(result.evidence);
+      state.evidence.push(result.evidence, result.businessEvidence);
     });
     operations.push(operation);
   }

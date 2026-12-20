@@ -6,6 +6,8 @@ import { fileURLToPath } from "node:url";
 import { JsonStore } from "./core/store.js";
 import { createResponsibility, appendEvent } from "./core/responsibility.js";
 import { advanceResponsibility } from "./core/controller.js";
+import { requirementsCsv, proposalHtml } from "./core/export.js";
+import { sendProposalEmail, validateEmail, proposalContentHash } from "./core/delivery.js";
 
 const root = resolve(fileURLToPath(new URL("../public", import.meta.url)));
 const store = new JsonStore(process.env.NORBERT_DATA_DIR || resolve(".norbert-data"));
@@ -32,6 +34,42 @@ const server = createServer(async (req, res) => {
     if (req.method === "GET" && url.pathname === "/api/responsibilities") return json(res, 200, { responsibilities: await store.listResponsibilities() });
     if (req.method === "GET" && url.pathname === "/api/assets") return json(res, 200, { assets: await store.listAssets() });
 
+    const detailMatch = url.pathname.match(/^\/api\/responsibilities\/([a-f0-9-]{36})$/i);
+    if (req.method === "GET" && detailMatch) {
+      const responsibility = await store.getResponsibility(detailMatch[1]);
+      if (!responsibility) return json(res, 404, { error: "Responsibility not found." });
+      const assets = (await store.listAssets()).filter(item => item.responsibilityId === responsibility.id);
+      return json(res, 200, { responsibility, assets });
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/activity") {
+      const items = (await store.listResponsibilities()).flatMap(item => item.events.map(event => ({ ...event, responsibilityId: item.id, responsibilityTitle: item.title })));
+      items.sort((a, b) => b.at.localeCompare(a.at));
+      return json(res, 200, { activity: items.slice(0, 500) });
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/reports/summary") {
+      const items = await store.listResponsibilities();
+      const counts = Object.fromEntries(["active", "blocked", "awaiting_approval", "completed", "failed", "cancelled"].map(status => [status, items.filter(item => item.status === status).length]));
+      const events = items.flatMap(item => item.events.map(event => ({ ...event, responsibilityId: item.id, responsibilityTitle: item.title }))).sort((a, b) => b.at.localeCompare(a.at));
+      return json(res, 200, { generatedAt: new Date().toISOString(), totalResponsibilities: items.length, counts, recentChanges: events.slice(0, 20) });
+    }
+
+    const exportMatch = url.pathname.match(/^\/api\/responsibilities\/([a-f0-9-]{36})\/export\/(requirements\.csv|proposal\.html)$/i);
+    if (req.method === "GET" && exportMatch) {
+      const responsibility = await store.getResponsibility(exportMatch[1]);
+      if (!responsibility) return json(res, 404, { error: "Responsibility not found." });
+      if (exportMatch[2] === "requirements.csv") {
+        const csv = requirementsCsv(responsibility);
+        res.writeHead(200, { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="norbert-requirements.csv"', "cache-control": "no-store" });
+        return res.end(csv);
+      }
+      const asset = (await store.listAssets()).find(item => item.responsibilityId === responsibility.id && item.type === "proposal_draft");
+      if (!asset) return json(res, 404, { error: "Proposal asset not found." });
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "content-disposition": 'attachment; filename="norbert-proposal.html"', "cache-control": "no-store" });
+      return res.end(proposalHtml(asset));
+    }
+
     if (req.method === "POST" && url.pathname === "/api/responsibilities") {
       const input = await body(req);
       const responsibility = createResponsibility({
@@ -46,6 +84,23 @@ const server = createServer(async (req, res) => {
       return json(res, 201, { responsibility: withInput });
     }
 
+    const reviseMatch = url.pathname.match(/^\/api\/responsibilities\/([a-f0-9-]{36})\/revise$/i);
+    if (req.method === "POST" && reviseMatch) {
+      const responsibility = await store.getResponsibility(reviseMatch[1]);
+      if (!responsibility) return json(res, 404, { error: "Responsibility not found." });
+      if (["completed", "failed", "cancelled"].includes(responsibility.status)) return json(res, 409, { error: "A terminal responsibility cannot be revised." });
+      const input = await body(req);
+      const profile = input.businessProfile || {};
+      const nextInput = { ...responsibility.input, businessProfile: { ...responsibility.input.businessProfile } };
+      for (const field of ["name", "services", "approvedPricing", "deliveryCapacity"]) {
+        if (typeof profile[field] === "string") nextInput.businessProfile[field] = profile[field].trim().slice(0, 2000);
+      }
+      const next = appendEvent({ ...responsibility, input: nextInput, currentState: { ...responsibility.currentState, stage: "intake" }, status: "active" }, "business_information_updated", { fields: Object.keys(profile).filter(field => ["name", "services", "approvedPricing", "deliveryCapacity"].includes(field)) });
+      await store.updateResponsibility(next);
+      const result = await advanceResponsibility(store, responsibility.id);
+      return json(res, 200, result);
+    }
+
     const proposalMatch = url.pathname.match(/^\/api\/responsibilities\/([a-f0-9-]{36})\/advance$/i);
     if (req.method === "POST" && proposalMatch) {
       const result = await advanceResponsibility(store, proposalMatch[1]);
@@ -56,13 +111,43 @@ const server = createServer(async (req, res) => {
     if (req.method === "POST" && approveMatch) {
       const responsibility = await store.getResponsibility(approveMatch[1]);
       if (!responsibility) return json(res, 404, { error: "Responsibility not found." });
-      if (responsibility.status !== "awaiting_approval") return json(res, 409, { error: "Resolve the missing information before requesting approval." });
-      const approval = { id: randomUUID(), responsibilityId: responsibility.id, decision: "approved_for_internal_use", scope: "proposal_draft_review_only", note: "Approval records internal acceptance of the draft. External delivery is not implemented.", at: new Date().toISOString() };
+      if (responsibility.status !== "awaiting_approval") return json(res, 409, { error: "Resolve missing information before approval." });
+      const input = await body(req);
+      const recipient = validateEmail(input.recipient);
+      const asset = (await store.listAssets()).find(item => item.responsibilityId === responsibility.id && item.type === "proposal_draft");
+      if (!asset) return json(res, 409, { error: "No proposal asset exists to approve." });
+      const approval = {
+        id: randomUUID(), responsibilityId: responsibility.id, decision: "approved_for_external_delivery",
+        scope: "send_proposal_email", recipient, assetId: asset.id, contentHash: proposalContentHash(asset.content),
+        at: new Date().toISOString()
+      };
       await store.addApproval(approval);
-      const next = appendEvent(responsibility, "human_approval_recorded", { approvalId: approval.id, scope: approval.scope });
+      const next = appendEvent({ ...responsibility, currentState: { ...responsibility.currentState, stage: "approved_pending_delivery" } }, "external_delivery_approved", { approvalId: approval.id, recipient, assetId: asset.id });
       const updated = { ...next, status: "blocked", approval };
       await store.updateResponsibility(updated);
-      return json(res, 200, { responsibility: updated, approval, message: "Draft approval recorded. External delivery is not available in this build." });
+      return json(res, 200, { responsibility: updated, approval, message: "External email delivery approved. Norbert has not sent it yet." });
+    }
+
+    const deliverMatch = url.pathname.match(/^\/api\/responsibilities\/([a-f0-9-]{36})\/deliver$/i);
+    if (req.method === "POST" && deliverMatch) {
+      const responsibility = await store.getResponsibility(deliverMatch[1]);
+      if (!responsibility) return json(res, 404, { error: "Responsibility not found." });
+      const approval = responsibility.approval;
+      if (!approval || approval.decision !== "approved_for_external_delivery") return json(res, 409, { error: "Explicit external-delivery approval is required." });
+      if (responsibility.delivery?.providerMessageId) return json(res, 200, { responsibility, delivery: responsibility.delivery, message: "Provider acceptance was already recorded; no second send was attempted." });
+      const asset = (await store.listAssets()).find(item => item.id === approval.assetId);
+      if (!asset || proposalContentHash(asset.content) !== approval.contentHash) return json(res, 409, { error: "The approved proposal changed. Review and approve the current version again." });
+      const delivery = await sendProposalEmail({
+        asset, recipient: approval.recipient,
+        apiKey: process.env.NORBERT_EMAIL_API_KEY,
+        from: process.env.NORBERT_EMAIL_FROM,
+        idempotencyKey: "norbert-" + responsibility.id + "-" + asset.id
+      });
+      const next = appendEvent({ ...responsibility, delivery, currentState: { ...responsibility.currentState, stage: "provider_accepted" } }, "delivery_provider_accepted", { provider: delivery.provider, providerMessageId: delivery.providerMessageId, recipient: delivery.recipient });
+      const updated = { ...next, status: "blocked" };
+      await store.updateResponsibility(updated);
+      await store.transaction(state => { state.deliveries ??= []; state.deliveries.unshift({ responsibilityId: responsibility.id, ...delivery, assetId: asset.id }); });
+      return json(res, 200, { responsibility: updated, delivery, message: "The email provider accepted the send request. This does not prove inbox delivery or recipient receipt." });
     }
 
     if (req.method === "GET" && url.pathname === "/") {
@@ -80,7 +165,7 @@ const server = createServer(async (req, res) => {
     }
     return json(res, 404, { error: "Route not found." });
   } catch (error) {
-    return json(res, 400, { error: error.message || "Request failed." });
+    return json(res, error.statusCode || 400, { error: error.message || "Request failed." });
   }
 });
 
