@@ -5,7 +5,7 @@ import { resolve, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { JsonStore } from "./core/store.js";
 import { createResponsibility, appendEvent } from "./core/responsibility.js";
-import { advanceResponsibility } from "./core/controller.js";
+import { advanceResponsibility } from "./core/controller.js";\nimport { requirementsCsv, proposalHtml } from "./core/export.js";
 
 const root = resolve(fileURLToPath(new URL("../public", import.meta.url)));
 const store = new JsonStore(process.env.NORBERT_DATA_DIR || resolve(".norbert-data"));
@@ -31,6 +31,34 @@ const server = createServer(async (req, res) => {
     if (req.method === "GET" && url.pathname === "/api/health") return json(res, 200, { ok: true, service: "norbert-uno", persistence: "local-json", mode: "local-development" });
     if (req.method === "GET" && url.pathname === "/api/responsibilities") return json(res, 200, { responsibilities: await store.listResponsibilities() });
     if (req.method === "GET" && url.pathname === "/api/assets") return json(res, 200, { assets: await store.listAssets() });
+
+    if (req.method === "GET" && url.pathname === "/api/activity") {
+      const items = (await store.listResponsibilities()).flatMap(item => item.events.map(event => ({ ...event, responsibilityId: item.id, responsibilityTitle: item.title })));
+      items.sort((a, b) => b.at.localeCompare(a.at));
+      return json(res, 200, { activity: items.slice(0, 500) });
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/reports/summary") {
+      const items = await store.listResponsibilities();
+      const counts = Object.fromEntries(["active", "blocked", "awaiting_approval", "completed", "failed", "cancelled"].map(status => [status, items.filter(item => item.status === status).length]));
+      const events = items.flatMap(item => item.events.map(event => ({ ...event, responsibilityId: item.id, responsibilityTitle: item.title }))).sort((a, b) => b.at.localeCompare(a.at));
+      return json(res, 200, { generatedAt: new Date().toISOString(), totalResponsibilities: items.length, counts, recentChanges: events.slice(0, 20) });
+    }
+
+    const exportMatch = url.pathname.match(/^\\/api\\/responsibilities\\/([a-f0-9-]{36})\\/export\\/(requirements\\.csv|proposal\\.html)$/i);
+    if (req.method === "GET" && exportMatch) {
+      const responsibility = await store.getResponsibility(exportMatch[1]);
+      if (!responsibility) return json(res, 404, { error: "Responsibility not found." });
+      if (exportMatch[2] === "requirements.csv") {
+        const csv = requirementsCsv(responsibility);
+        res.writeHead(200, { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="norbert-requirements.csv"', "cache-control": "no-store" });
+        return res.end(csv);
+      }
+      const asset = (await store.listAssets()).find(item => item.responsibilityId === responsibility.id && item.type === "proposal_draft");
+      if (!asset) return json(res, 404, { error: "Proposal asset not found." });
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "content-disposition": 'attachment; filename="norbert-proposal.html"', "cache-control": "no-store" });
+      return res.end(proposalHtml(asset));
+    }
 
     if (req.method === "POST" && url.pathname === "/api/responsibilities") {
       const input = await body(req);
