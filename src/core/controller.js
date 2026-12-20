@@ -32,28 +32,6 @@ export const WORKERS = Object.freeze({
     produces: ["proposal_verified"],
     external: false
   }
-});ort { randomUUID } from "node:crypto";
-import { buildProposal } from "./proposal.js";
-import { analyseClientRequest } from "./inference.js";
-import { appendEvent } from "./responsibility.js";
-import { verifyProposal } from "./verification.js";
-
-const MAX_STEPS = 4;
-const activeRuns = new Map();
-
-/**
- * Norbert's bounded responsibility loop.
- * A worker may only run when its preconditions hold. Each completed operation
- * is persisted before the next worker is considered. External actions are not
- * registered in this initial runtime.
- */
-export const WORKERS = Object.freeze({
-  proposal_builder: {
-    id: "proposal_builder",
-    requires: ["intake_received"],
-    produces: ["proposal_asset_generated"],
-    external: false
-  }
 });
 
 function operationRecord(workerId, result) {
