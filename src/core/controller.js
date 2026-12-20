@@ -57,7 +57,7 @@ export async function advanceResponsibility(store, responsibilityId, options = {
     if (worker.external) throw new Error("External worker execution is disabled in this runtime.");
     const startedAt = new Date().toISOString();
     const analysis = await analyseClientRequest(responsibility.input.clientRequest);
-    const result = buildProposal(responsibility, responsibility.input, analysis);
+    const result = buildProposal(responsibility, responsibility.input, analysis);\n    const previousAssets = await store.listAssets();\n    result.asset.version = previousAssets.filter(asset => asset.responsibilityId === responsibilityId && asset.type === "proposal_draft").length + 1;
     generatedAsset = result.asset;
     extraction = result.extraction;
     const operation = operationRecord(worker.id, {
