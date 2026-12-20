@@ -32,6 +32,14 @@ const server = createServer(async (req, res) => {
     if (req.method === "GET" && url.pathname === "/api/responsibilities") return json(res, 200, { responsibilities: await store.listResponsibilities() });
     if (req.method === "GET" && url.pathname === "/api/assets") return json(res, 200, { assets: await store.listAssets() });
 
+    const detailMatch = url.pathname.match(/^\\/api\\/responsibilities\\/([a-f0-9-]{36})$/i);
+    if (req.method === "GET" && detailMatch) {
+      const responsibility = await store.getResponsibility(detailMatch[1]);
+      if (!responsibility) return json(res, 404, { error: "Responsibility not found." });
+      const assets = (await store.listAssets()).filter(item => item.responsibilityId === responsibility.id);
+      return json(res, 200, { responsibility, assets });
+    }
+
     if (req.method === "GET" && url.pathname === "/api/activity") {
       const items = (await store.listResponsibilities()).flatMap(item => item.events.map(event => ({ ...event, responsibilityId: item.id, responsibilityTitle: item.title })));
       items.sort((a, b) => b.at.localeCompare(a.at));
