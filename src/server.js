@@ -121,10 +121,9 @@ const server = createServer(async (req, res) => {
         scope: "send_proposal_email", recipient, assetId: asset.id, contentHash: proposalContentHash(asset.content),
         at: new Date().toISOString()
       };
-      await store.addApproval(approval);
       const next = appendEvent({ ...responsibility, currentState: { ...responsibility.currentState, stage: "approved_pending_delivery" } }, "external_delivery_approved", { approvalId: approval.id, recipient, assetId: asset.id });
       const updated = { ...next, status: "blocked", approval };
-      await store.updateResponsibility(updated);
+      await store.transaction(state => {\n        state.approvals.unshift(approval);\n        const index = state.responsibilities.findIndex(item => item.id === responsibility.id);\n        if (index < 0) throw new Error("Responsibility disappeared during approval.");\n        state.responsibilities[index] = updated;\n      });
       return json(res, 200, { responsibility: updated, approval, message: "External email delivery approved. Norbert has not sent it yet." });
     }
 
@@ -145,8 +144,7 @@ const server = createServer(async (req, res) => {
       });
       const next = appendEvent({ ...responsibility, delivery, currentState: { ...responsibility.currentState, stage: "provider_accepted" } }, "delivery_provider_accepted", { provider: delivery.provider, providerMessageId: delivery.providerMessageId, recipient: delivery.recipient });
       const updated = { ...next, status: "blocked" };
-      await store.updateResponsibility(updated);
-      await store.transaction(state => { state.deliveries ??= []; state.deliveries.unshift({ responsibilityId: responsibility.id, ...delivery, assetId: asset.id }); });
+      await store.transaction(state => {\n        const index = state.responsibilities.findIndex(item => item.id === responsibility.id);\n        if (index < 0) throw new Error("Responsibility disappeared during delivery recording.");\n        state.responsibilities[index] = updated;\n        state.deliveries ??= [];\n        state.deliveries.unshift({ responsibilityId: responsibility.id, ...delivery, assetId: asset.id });\n      });
       return json(res, 200, { responsibility: updated, delivery, message: "The email provider accepted the send request. This does not prove inbox delivery or recipient receipt." });
     }
 
