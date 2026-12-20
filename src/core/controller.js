@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { buildProposal } from "./proposal.js";
 import { analyseClientRequest } from "./inference.js";
 import { appendEvent } from "./responsibility.js";
+import { verifyProposal } from "./verification.js";
 
 const MAX_STEPS = 4;
 const activeRuns = new Map();
@@ -73,19 +74,39 @@ async function advanceOnce(store, responsibilityId, options = {}) {
     const startedAt = new Date().toISOString();
     try {
       const analysis = await analyseClientRequest(responsibility.input.clientRequest);
+      const analystOperation = operationRecord(WORKERS.requirements_analyst.id, {
+        startedAt,
+        summary: { requirementCount: analysis.requirements.length, inferenceEngine: analysis.engine }
+      });
       const result = buildProposal(responsibility, responsibility.input, analysis);
       const previousAssets = await store.listAssets();
       result.asset.version = previousAssets.filter(asset => asset.responsibilityId === responsibilityId && asset.type === "proposal_draft").length + 1;
-      const operation = operationRecord(worker.id, {
+      const builderOperation = operationRecord(WORKERS.proposal_builder.id, {
         startedAt,
-        summary: { assetId: result.asset.id, requirementCount: result.extraction.requirements.length, inferenceEngine: analysis.engine }
+        summary: { assetId: result.asset.id, requirementCount: result.extraction.requirements.length }
       });
+      const verification = verifyProposal({ responsibility, input: responsibility.input, asset: result.asset, extraction: result.extraction });
+      result.asset.verification = verification;
+      result.asset.checks = verification.checks;
+      const finalStatus = verification.passed ? result.responsibility.status : "blocked";
+      const verifiedResponsibility = appendEvent({ ...result.responsibility, status: finalStatus }, "proposal_verification_completed", {
+        passed: verification.passed, checkCount: verification.checks.length,
+        failedChecks: verification.checks.filter(check => !check.passed).map(check => check.id)
+      });
+      const verifierOperation = operationRecord(WORKERS.proposal_verifier.id, {
+        startedAt,
+        summary: { passed: verification.passed, checkCount: verification.checks.length }
+      });
+      const completedOperations = [analystOperation, builderOperation, verifierOperation];
       const withOperation = {
-        ...result.responsibility,
-        operationIds: [...(result.responsibility.operationIds || []), operation.id],
-        operations: [...(responsibility.operations || []), operation],
+        ...verifiedResponsibility,
+        status: finalStatus,
+        verification,
+        operationIds: [...(verifiedResponsibility.operationIds || []), ...completedOperations.map(item => item.id)],
+        operations: [...(responsibility.operations || []), ...completedOperations],
         extraction: result.extraction,
-        inferenceEngine: analysis.engine
+        inferenceEngine: analysis.engine,
+        currentState: { ...verifiedResponsibility.currentState, stage: verification.passed ? "proposal_prepared" : "verification_failed" }
       };
       await store.transaction(state => {
         const index = state.responsibilities.findIndex(item => item.id === responsibilityId);
@@ -95,7 +116,7 @@ async function advanceOnce(store, responsibilityId, options = {}) {
         state.evidence ??= [];
         state.evidence.push(result.evidence, result.businessEvidence);
       });
-      operations.push(operation);
+      operations.push(...completedOperations);
       generatedAsset = result.asset;
       extraction = result.extraction;
     } catch (error) {
