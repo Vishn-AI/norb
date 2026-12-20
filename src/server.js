@@ -179,6 +179,24 @@ const server = createServer(async (req, res) => {
 });
 
 const port = Number(process.env.PORT || 4177);
-server.listen(port, "127.0.0.1", () => {
-  console.log(`Norbert Uno local runtime listening at http://127.0.0.1:${port}`);
+const host = process.env.HOST || "127.0.0.1";
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+  throw new Error("PORT must be an integer between 1 and 65535.");
+}
+server.requestTimeout = 30_000;
+server.headersTimeout = 35_000;
+server.keepAliveTimeout = 5_000;
+server.listen(port, host, () => {
+  console.log(`Norbert Uno listening at http://${host}:${port}`);
 });
+
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  process.on(signal, () => {
+    server.close(error => {
+      if (error) {
+        console.error("Norbert shutdown failed:", error);
+        process.exitCode = 1;
+      }
+    });
+  });
+}
