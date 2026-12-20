@@ -49,6 +49,10 @@ export function assessReceivables({ invoices, payments, asOf }) {
   const unmatchedPayments = [];
   const exceptions = [];
   for (const payment of normalizedPayments) {
+    if (payment.paidAt > asOf) {
+      exceptions.push({ type: "payment_after_assessment_date", paymentId: payment.id, invoiceId: payment.invoiceId, evidence: [`payment:${payment.id}`] });
+      continue;
+    }
     if (!payment.invoiceId) {
       unmatchedPayments.push({ paymentId: payment.id, reason: "invoice_reference_missing", evidence: [`payment:${payment.id}`] });
       continue;
