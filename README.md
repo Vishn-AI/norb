@@ -23,6 +23,8 @@ Open `http://127.0.0.1:4177`. Data is stored in `.norbert-data/state.json` unles
 6. Export the proposal as Markdown or printable HTML (the browser can save it as PDF).
 7. Export the requirements register as CSV.
 8. Inspect the persisted responsibility, event history and operational summary.
+9. Approve a specific proposal version and recipient, then send through Resend when configured.
+10. Record the provider message identifier and acceptance result without claiming inbox delivery.
 
 ## Model inference
 
@@ -34,7 +36,16 @@ Norbert supports an OpenAI-compatible chat-completions endpoint. Configure all t
 
 Without all three, Norbert uses a clearly labelled deterministic fallback. It must not be represented as model inference. Model-produced requirements are rejected unless each requirement includes an exact quotation from the supplied request. Human review remains required.
 
-## Email delivery configuration\n\nNorbert can send an explicitly approved proposal through Resend when both environment variables are configured:\n\n- `NORBERT_EMAIL_API_KEY` — Resend API key.\n- `NORBERT_EMAIL_FROM` — verified sender identity.\n\nThe user must approve the exact proposal version and recipient before the send endpoint can run. The content hash is checked again before sending. The request uses a deterministic idempotency key. Norbert records the provider message ID and provider acceptance only; this is not proof of recipient inbox delivery. No email credentials are committed to the repository.\n\n## Important limits
+## Email delivery configuration
+
+Norbert can send an explicitly approved proposal through Resend when both environment variables are configured:
+
+- `NORBERT_EMAIL_API_KEY` — Resend API key.
+- `NORBERT_EMAIL_FROM` — verified sender identity.
+
+The user must approve the exact proposal version and recipient before the send endpoint can run. The content hash is checked again before sending. The request uses a deterministic idempotency key. Norbert records the provider message ID and provider acceptance only; this is not proof of recipient inbox delivery. No email credentials are committed to the repository.
+
+## Important limits
 
 This is not production-ready and does not yet complete the full Client Proposal Delivery responsibility.
 
