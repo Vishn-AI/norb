@@ -5,7 +5,8 @@ import { resolve, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { JsonStore } from "./core/store.js";
 import { createResponsibility, appendEvent } from "./core/responsibility.js";
-import { advanceResponsibility } from "./core/controller.js";\nimport { requirementsCsv, proposalHtml } from "./core/export.js";
+import { advanceResponsibility } from "./core/controller.js";
+import { requirementsCsv, proposalHtml } from "./core/export.js";
 
 const root = resolve(fileURLToPath(new URL("../public", import.meta.url)));
 const store = new JsonStore(process.env.NORBERT_DATA_DIR || resolve(".norbert-data"));
