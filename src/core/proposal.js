@@ -36,10 +36,10 @@ export function extractRequirements(request) {
   };
 }
 
-export function buildProposal(responsibility, input) {
+export function buildProposal(responsibility, input, suppliedExtraction = null) {
   const request = clean(input.clientRequest, 20000);
   const business = input.businessProfile ?? {};
-  const extraction = extractRequirements(request);
+  const extraction = suppliedExtraction ? { ...suppliedExtraction, requirements: suppliedExtraction.requirements.map(item => ({ ...item, categories: [item.category], source: item.source || "client_request" })) } : extractRequirements(request);
   const businessName = clean(business.name, 160) || "[Business name required]";
   const clientName = clean(input.clientName, 160) || "[Client name required]";
   const service = clean(business.services, 1000) || "[Describe the services your business is qualified to provide]";
