@@ -47,3 +47,15 @@ test("receivables assessment rejects duplicate IDs, invalid dates and fractional
   ] }), /amountMinor/);
   assert.throws(() => assessReceivables({ ...base, asOf: "not-a-date" }), /asOf/);
 });
+
+test("receivables assessment excludes future payments and rejects impossible calendar dates", () => {
+  const result = assessReceivables({
+    asOf: "2026-12-20",
+    invoices: [{ id: "INV-1", customerId: "C-1", amountMinor: 1000, currency: "USD", dueDate: "2026-12-01" }],
+    payments: [{ id: "PAY-FUTURE", invoiceId: "INV-1", customerId: "C-1", amountMinor: 1000, currency: "USD", paidAt: "2026-12-21" }]
+  });
+  assert.equal(result.invoices[0].status, "overdue");
+  assert.equal(result.invoices[0].matchedPaymentMinor, 0);
+  assert.equal(result.exceptions[0].type, "payment_after_assessment_date");
+  assert.throws(() => assessReceivables({ asOf: "2026-02-30", invoices: [], payments: [] }), /asOf/);
+});

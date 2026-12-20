@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
 
-const dateOnly = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T00:00:00Z"));
+const dateOnly = value => {
+  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const parsed = new Date(value + "T00:00:00Z");
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+};
 const id = (value, label) => {
   if (typeof value !== "string" || !value.trim()) throw new Error(`${label} requires an id.`);
   return value.trim().slice(0, 120);
