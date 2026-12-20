@@ -32,7 +32,7 @@ async function show(id) {
   $("#approve").disabled = item.status !== "awaiting_approval";
   $("#advance").disabled = ["completed", "failed", "cancelled"].includes(item.status);
   const extraction = item.extraction;
-  const proposal = assets.filter(asset => asset.type === "proposal_draft").at(-1);
+  const proposal = assets.find(asset => asset.type === "proposal_draft");
   $("#detail-body").innerHTML = `
     <div class="result-block"><h3>Current operational state</h3><pre class="asset">${esc(JSON.stringify(item.currentState, null, 2))}</pre><p>Inference: ${esc(item.inferenceEngine || "not run")}</p></div>
     ${extraction ? `<div class="result-block"><h3>Requirements register</h3><ul>${extraction.requirements.map(req => `<li><b>${esc(req.id)}</b> — ${esc(req.text)} <small>(${esc(req.category || req.categories?.join(", "))})</small></li>`).join("")}</ul><p><b>Missing information:</b> ${extraction.missingInformation.length ? extraction.missingInformation.map(esc).join("; ") : "No missing fields detected by intake checks."}</p><p><b>Assessment:</b> ${esc(extraction.confidence)}</p><a class="secondary inline-link" href="/api/responsibilities/${id}/export/requirements.csv">Export requirements CSV</a></div>` : ""}
