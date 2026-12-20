@@ -328,7 +328,7 @@ test("HTTP customer journey creates, advances, exports and gates delivery", asyn
     const advancedResponse = await fetch(`${base}/api/responsibilities/${id}/advance`, { method: "POST" });
     assert.equal(advancedResponse.status, 200);
     const advanced = await advancedResponse.json();
-    assert.equal(advanced.responsibility.status, "awaiting_approval");
+    assert.equal(advanced.responsibility.status, "awaiting_approval", JSON.stringify({ missing: advanced.responsibility.currentState.missingInformation, verification: advanced.responsibility.verification }));
     assert.equal(advanced.operations.length, 3);
     assert.equal(advanced.responsibility.verification.passed, true);
     const detail = await fetch(`${base}/api/responsibilities/${id}`);
