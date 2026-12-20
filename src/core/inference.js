@@ -12,14 +12,19 @@ function deterministic(request) {
     ["constraint", /\b(must|need|require|should|cannot|can't|only|existing|platform|accessibility|mobile|security)\b/i],
     ["objective", /\b(increase|reduce|improve|enable|support|help|goal|objective|conversion|sales|leads|customers)\b/i]
   ];
-  const requirements = sentences.map((text, index) => ({
-    id: "REQ-" + String(index + 1).padStart(3, "0"),
-    text,
-    category: patterns.find(([, pattern]) => pattern.test(text))?.[0] || "other",
-    sourceQuote: text,
-    source: "client_request"
-  }));
-  const categories = new Set(requirements.map(item => item.category));
+  const requirements = sentences.map((text, index) => {
+    const detectedCategories = patterns.filter(([, pattern]) => pattern.test(text)).map(([name]) => name);
+    const category = detectedCategories.includes("objective") ? "objective" : detectedCategories[0] || "other";
+    return {
+      id: "REQ-" + String(index + 1).padStart(3, "0"),
+      text,
+      category,
+      detectedCategories,
+      sourceQuote: text,
+      source: "client_request"
+    };
+  });
+  const categories = new Set(requirements.flatMap(item => item.detectedCategories));
   const missingInformation = [];
   if (!categories.has("deliverable")) missingInformation.push("A clearly defined deliverable or service");
   if (!categories.has("budget")) missingInformation.push("Approved budget or pricing basis");
