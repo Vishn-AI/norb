@@ -73,7 +73,7 @@ export async function advanceResponsibility(store, responsibilityId, options = {
     await store.addAsset(result.asset);
     await store.transaction(state => {
       state.evidence ??= [];
-      state.evidence.push(result.evidence);
+      state.evidence.push(result.evidence, result.businessEvidence);
     });
     operations.push(operation);
   }
