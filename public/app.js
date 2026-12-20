@@ -11,28 +11,41 @@ async function api(path, options = {}) {
 const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[char]));
 
 async function refresh() {
-  const data = await api("/api/responsibilities");
+  const [data, report] = await Promise.all([api("/api/responsibilities"), api("/api/reports/summary")]);
   responsibilities = data.responsibilities;
   $("#list").innerHTML = responsibilities.length ? responsibilities.map(item => `
     <article class="item" data-id="${esc(item.id)}"><strong>${esc(item.title)}</strong><small>${esc(item.type)} · Updated ${new Date(item.updatedAt).toLocaleString()}</small><small><span class="badge ${esc(item.status)}">${esc(item.status.replaceAll("_"," "))}</span> · ${item.events.length} recorded events</small></article>`).join("") : '<p class="empty">No responsibilities yet. Assign the first one.</p>';
   document.querySelectorAll(".item").forEach(node => node.addEventListener("click", () => show(node.dataset.id)));
+  const counts = report.counts;
+  $("#operational-summary").innerHTML = `<div><b>${report.totalResponsibilities}</b><span>Responsibilities</span></div><div><b>${counts.active + counts.awaiting_approval}</b><span>In progress</span></div><div><b>${counts.blocked}</b><span>Blocked</span></div><div><b>${counts.completed}</b><span>Verified complete</span></div>`;
+  if (selectedId) await show(selectedId);
 }
-function show(id) {
+
+async function show(id) {
   selectedId = id;
-  const item = responsibilities.find(row => row.id === id);
-  if (!item) return;
+  const { responsibility: item, assets } = await api(`/api/responsibilities/${id}`);
   $("#detail").classList.remove("hidden");
   $("#detail-title").textContent = item.title;
   $("#detail-status").textContent = item.status.replaceAll("_"," ");
   $("#detail-status").className = "badge " + item.status;
   $("#detail-objective").textContent = item.objective;
-  $("#approve").disabled = item.status !== "awaiting_approval" && item.status !== "blocked";
+  $("#approve").disabled = item.status !== "awaiting_approval";
+  $("#advance").disabled = ["completed", "failed", "cancelled"].includes(item.status);
+  const extraction = item.extraction;
+  const proposal = assets.filter(asset => asset.type === "proposal_draft").at(-1);
   $("#detail-body").innerHTML = `
-    <div class="result-block"><h3>Current operational state</h3><p>${esc(JSON.stringify(item.currentState, null, 2))}</p></div>
+    <div class="result-block"><h3>Current operational state</h3><pre class="asset">${esc(JSON.stringify(item.currentState, null, 2))}</pre><p>Inference: ${esc(item.inferenceEngine || "not run")}</p></div>
+    ${extraction ? `<div class="result-block"><h3>Requirements register</h3><ul>${extraction.requirements.map(req => `<li><b>${esc(req.id)}</b> — ${esc(req.text)} <small>(${esc(req.category || req.categories?.join(", "))})</small></li>`).join("")}</ul><p><b>Missing information:</b> ${extraction.missingInformation.length ? extraction.missingInformation.map(esc).join("; ") : "No missing fields detected by intake checks."}</p><p><b>Assessment:</b> ${esc(extraction.confidence)}</p><a class="secondary inline-link" href="/api/responsibilities/${id}/export/requirements.csv">Export requirements CSV</a></div>` : ""}
+    ${proposal ? `<div class="result-block"><h3>Proposal asset · v${proposal.version}</h3><p>${esc(proposal.title)} · editable Markdown source</p><div class="export-actions"><a class="secondary inline-link" href="/api/responsibilities/${id}/export/proposal.html">Download printable HTML / Save as PDF</a><button class="secondary" id="download-md">Download Markdown</button></div><pre class="asset">${esc(proposal.content)}</pre></div>` : ""}
     <div class="result-block"><h3>Activity history</h3><ul>${item.events.slice().reverse().map(event => `<li><b>${esc(event.type.replaceAll("_"," "))}</b> — ${esc(new Date(event.at).toLocaleString())}</li>`).join("")}</ul></div>
     <div class="result-block"><h3>Desired outcome</h3><p>${esc(item.desiredState.description)}</p></div>
-    <div class="result-block"><h3>Boundary</h3><p>Norbert can prepare and validate this draft. External delivery is not implemented; no client communication has been sent.</p></div>`;
+    <div class="result-block"><h3>Execution boundary</h3><p>Proposal preparation and evidence checks run locally. No external client communication has been sent. Approval currently records internal draft review only.</p></div>`;
+  $("#download-md")?.addEventListener("click", () => {
+    const blob = new Blob([proposal.content], { type: "text/markdown" });
+    const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = "norbert-proposal.md"; link.click(); URL.revokeObjectURL(link.href);
+  });
 }
+
 $("#intake").addEventListener("submit", async event => {
   event.preventDefault();
   const form = new FormData(event.currentTarget);
@@ -44,32 +57,23 @@ $("#intake").addEventListener("submit", async event => {
   };
   try {
     const data = await api("/api/responsibilities", { method: "POST", body: JSON.stringify(payload) });
-    await refresh(); show(data.responsibility.id);
+    await refresh(); await show(data.responsibility.id);
   } catch (error) { alert(error.message); }
 });
-$("#refresh").addEventListener("click", refresh);
+$("#refresh").addEventListener("click", () => refresh().catch(error => alert(error.message)));
 $("#advance").addEventListener("click", async () => {
   if (!selectedId) return;
   try {
     const data = await api(`/api/responsibilities/${selectedId}/advance`, { method: "POST", body: "{}" });
-    await refresh(); show(selectedId);
-    const extraction = data.extraction;
-    $("#detail-body").insertAdjacentHTML("afterbegin", `
-      <div class="result-block"><h3>Requirements extracted</h3><ul>${extraction.requirements.map(req => `<li><b>${esc(req.id)}</b> — ${esc(req.text)} <small>(${esc(req.categories.join(", ") || "unclassified")})</small></li>`).join("")}</ul>
-      <p><b>Missing information:</b> ${extraction.missingInformation.length ? extraction.missingInformation.map(esc).join("; ") : "No missing fields detected by initial checks."}</p>
-      <p><b>Assessment:</b> ${esc(extraction.confidence)}</p></div>
-      <div class="result-block"><h3>Generated proposal asset</h3><p>${esc(data.asset.title)} · Markdown · Version 1</p><button class="secondary" id="download">Download proposal (.md)</button><pre class="asset">${esc(data.asset.content)}</pre></div>`);
-    $("#download").addEventListener("click", () => {
-      const blob = new Blob([data.asset.content], { type: "text/markdown" });
-      const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = "norbert-proposal.md"; link.click(); URL.revokeObjectURL(link.href);
-    });
+    await refresh(); await show(selectedId);
+    if (data.stopped === "no_eligible_worker") alert("No specialist is registered for the current responsibility state.");
   } catch (error) { alert(error.message); }
 });
 $("#approve").addEventListener("click", async () => {
   if (!selectedId) return;
   try {
     const data = await api(`/api/responsibilities/${selectedId}/approve`, { method: "POST", body: "{}" });
-    await refresh(); show(selectedId); alert(data.message);
+    await refresh(); await show(selectedId); alert(data.message);
   } catch (error) { alert(error.message); }
 });
 refresh().catch(error => { $("#list").textContent = error.message; });
