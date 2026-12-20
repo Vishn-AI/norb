@@ -82,6 +82,23 @@ const server = createServer(async (req, res) => {
       return json(res, 201, { responsibility: withInput });
     }
 
+    const reviseMatch = url.pathname.match(/^\\/api\\/responsibilities\\/([a-f0-9-]{36})\\/revise$/i);
+    if (req.method === "POST" && reviseMatch) {
+      const responsibility = await store.getResponsibility(reviseMatch[1]);
+      if (!responsibility) return json(res, 404, { error: "Responsibility not found." });
+      if (["completed", "failed", "cancelled"].includes(responsibility.status)) return json(res, 409, { error: "A terminal responsibility cannot be revised." });
+      const input = await body(req);
+      const profile = input.businessProfile || {};
+      const nextInput = { ...responsibility.input, businessProfile: { ...responsibility.input.businessProfile } };
+      for (const field of ["name", "services", "approvedPricing", "deliveryCapacity"]) {
+        if (typeof profile[field] === "string") nextInput.businessProfile[field] = profile[field].trim().slice(0, 2000);
+      }
+      const next = appendEvent({ ...responsibility, input: nextInput, currentState: { ...responsibility.currentState, stage: "intake" }, status: "active" }, "business_information_updated", { fields: Object.keys(profile).filter(field => ["name", "services", "approvedPricing", "deliveryCapacity"].includes(field)) });
+      await store.updateResponsibility(next);
+      const result = await advanceResponsibility(store, responsibility.id);
+      return json(res, 200, result);
+    }
+
     const proposalMatch = url.pathname.match(/^\/api\/responsibilities\/([a-f0-9-]{36})\/advance$/i);
     if (req.method === "POST" && proposalMatch) {
       const result = await advanceResponsibility(store, proposalMatch[1]);
