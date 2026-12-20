@@ -6,7 +6,9 @@ import { advanceResponsibility } from "../src/core/controller.js";
 import { JsonStore } from "../src/core/store.js";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";\nimport { analyseClientRequest } from "../src/core/inference.js";\nimport { requirementsCsv, proposalHtml } from "../src/core/export.js";
+import { join } from "node:path";
+import { analyseClientRequest } from "../src/core/inference.js";
+import { requirementsCsv, proposalHtml } from "../src/core/export.js";
 
 test("responsibility is a persisted lifecycle object with objective and desired state", () => {
   const item = createResponsibility({ title: "Proposal", objective: "Prepare a client proposal" });
