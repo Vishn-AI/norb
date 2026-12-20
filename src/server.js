@@ -30,7 +30,7 @@ function safeId(value) { return typeof value === "string" && /^[a-f0-9-]{36}$/i.
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://localhost");
-    if (req.method === "GET" && url.pathname === "/api/health") return json(res, 200, { ok: true, service: "norbert-uno", persistence: "local-json", mode: "local-development" });
+    if (req.method === "GET" && url.pathname === "/api/health") return json(res, 200, { ok: true, service: "norbert-uno", persistence: "local-json", mode: "local-development", modelProviderConfigured: Boolean(process.env.NORBERT_MODEL_BASE_URL && process.env.NORBERT_MODEL_API_KEY && process.env.NORBERT_MODEL_NAME), emailDeliveryConfigured: Boolean(process.env.NORBERT_EMAIL_API_KEY && process.env.NORBERT_EMAIL_FROM) });
     if (req.method === "GET" && url.pathname === "/api/responsibilities") return json(res, 200, { responsibilities: await store.listResponsibilities() });
     if (req.method === "GET" && url.pathname === "/api/assets") return json(res, 200, { assets: await store.listAssets() });
 
