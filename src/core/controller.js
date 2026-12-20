@@ -77,7 +77,9 @@ async function advanceOnce(store, responsibilityId, options = {}) {
     const withOperation = {
       ...result.responsibility,
       operationIds: [...(result.responsibility.operationIds || []), operation.id],
-      operations: [...(responsibility.operations || []), operation]
+      operations: [...(responsibility.operations || []), operation],
+      extraction: result.extraction,
+      inferenceEngine: analysis.engine
     };
     await store.updateResponsibility(withOperation);
     await store.addAsset(result.asset);
