@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { buildProposal } from "./proposal.js";
 import { analyseClientRequest } from "./inference.js";
 
-const MAX_STEPS = 4;
+const MAX_STEPS = 4;\nconst activeRuns = new Map();
 
 /**
  * Norbert's bounded responsibility loop.
@@ -30,7 +30,7 @@ function operationRecord(workerId, result) {
   };
 }
 
-export async function advanceResponsibility(store, responsibilityId, options = {}) {
+export async function advanceResponsibility(store, responsibilityId, options = {}) {\n  if (activeRuns.has(responsibilityId)) return activeRuns.get(responsibilityId);\n  const run = advanceOnce(store, responsibilityId, options);\n  activeRuns.set(responsibilityId, run);\n  try { return await run; } finally { activeRuns.delete(responsibilityId); }\n}\n\nasync function advanceOnce(store, responsibilityId, options = {}) {
   const limit = Math.min(MAX_STEPS, Math.max(1, Number(options.maxSteps) || MAX_STEPS));
   let responsibility = await store.getResponsibility(responsibilityId);
   if (!responsibility) throw Object.assign(new Error("Responsibility not found."), { statusCode: 404 });
@@ -46,7 +46,7 @@ export async function advanceResponsibility(store, responsibilityId, options = {
     const alreadyBuilt = responsibility.assetIds?.some(id => id && responsibility.currentState?.stage === "proposal_prepared");
     if (alreadyBuilt) {
       const asset = (await store.listAssets()).find(item => item.id === responsibility.assetIds.at(-1)) ?? null;
-      return { responsibility, operations, asset, extraction: null, stopped: "awaiting_missing_information_or_review" };
+      return { responsibility, operations, asset, extraction: responsibility.extraction || null, stopped: "awaiting_missing_information_or_review" };
     }
 
     if (responsibility.type !== "client_proposal" || responsibility.currentState?.stage !== "intake") {
