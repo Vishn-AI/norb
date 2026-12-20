@@ -37,9 +37,19 @@ async function show(id) {
     <div class="result-block"><h3>Current operational state</h3><pre class="asset">${esc(JSON.stringify(item.currentState, null, 2))}</pre><p>Inference: ${esc(item.inferenceEngine || "not run")}</p></div>
     ${extraction ? `<div class="result-block"><h3>Requirements register</h3><ul>${extraction.requirements.map(req => `<li><b>${esc(req.id)}</b> — ${esc(req.text)} <small>(${esc(req.category || req.categories?.join(", "))})</small></li>`).join("")}</ul><p><b>Missing information:</b> ${extraction.missingInformation.length ? extraction.missingInformation.map(esc).join("; ") : "No missing fields detected by intake checks."}</p><p><b>Assessment:</b> ${esc(extraction.confidence)}</p><a class="secondary inline-link" href="/api/responsibilities/${id}/export/requirements.csv">Export requirements CSV</a></div>` : ""}
     ${proposal ? `<div class="result-block"><h3>Proposal asset · v${proposal.version}</h3><p>${esc(proposal.title)} · editable Markdown source</p><div class="export-actions"><a class="secondary inline-link" href="/api/responsibilities/${id}/export/proposal.html">Download printable HTML / Save as PDF</a><button class="secondary" id="download-md">Download Markdown</button></div><pre class="asset">${esc(proposal.content)}</pre></div>` : ""}
+    ${item.status === "blocked" ? `<div class="result-block"><h3>Resolve missing business information</h3><p>Provide confirmed information, then Norbert will rebuild and version the proposal.</p><form id="revision-form"><label>Business name<input name="name" value="${esc(item.input.businessProfile?.name || "")}"></label><label>Confirmed services<input name="services" value="${esc(item.input.businessProfile?.services || "")}"></label><label>Approved pricing<input name="approvedPricing" value="${esc(item.input.businessProfile?.approvedPricing || "")}"></label><label>Confirmed delivery schedule<input name="deliveryCapacity" value="${esc(item.input.businessProfile?.deliveryCapacity || "")}"></label><button class="primary" type="submit">Update details and rebuild →</button></form></div>` : ""}
     <div class="result-block"><h3>Activity history</h3><ul>${item.events.slice().reverse().map(event => `<li><b>${esc(event.type.replaceAll("_"," "))}</b> — ${esc(new Date(event.at).toLocaleString())}</li>`).join("")}</ul></div>
     <div class="result-block"><h3>Desired outcome</h3><p>${esc(item.desiredState.description)}</p></div>
     <div class="result-block"><h3>Execution boundary</h3><p>Proposal preparation and evidence checks run locally. No external client communication has been sent. Approval currently records internal draft review only.</p></div>`;
+  $("#revision-form")?.addEventListener("submit", async event => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const businessProfile = Object.fromEntries(["name", "services", "approvedPricing", "deliveryCapacity"].map(key => [key, form.get(key)]));
+    try {
+      await api(`/api/responsibilities/${id}/revise`, { method: "POST", body: JSON.stringify({ businessProfile }) });
+      await refresh(); await show(id);
+    } catch (error) { alert(error.message); }
+  });
   $("#download-md")?.addEventListener("click", () => {
     const blob = new Blob([proposal.content], { type: "text/markdown" });
     const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = "norbert-proposal.md"; link.click(); URL.revokeObjectURL(link.href);
