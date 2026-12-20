@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { analyseClientRequest } from "../src/core/inference.js";
 import { requirementsCsv, proposalHtml } from "../src/core/export.js";
+import { sendProposalEmail, validateEmail, proposalContentHash } from "../src/core/delivery.js";
 
 test("responsibility is a persisted lifecycle object with objective and desired state", () => {
   const item = createResponsibility({ title: "Proposal", objective: "Prepare a client proposal" });
@@ -188,4 +189,35 @@ test("export functions produce valid escaped business files", () => {
   const html = proposalHtml({ title: "<unsafe>", content: "<script>alert(1)</script>" });
   assert.doesNotMatch(html, /<script>alert/);
   assert.match(html, /&lt;script&gt;/);
+});
+
+
+test("delivery requires explicit valid recipient and configured provider credentials", async () => {
+  assert.throws(() => validateEmail("not-an-email"), /valid recipient/);
+  await assert.rejects(() => sendProposalEmail({
+    asset: { id: "asset-1", title: "Proposal", content: "Draft" },
+    recipient: "client@example.com", apiKey: "", from: "", idempotencyKey: "once"
+  }), /not configured/);
+});
+
+test("delivery records provider acceptance and uses an idempotency key", async () => {
+  const originalFetch = globalThis.fetch;
+  let observed;
+  globalThis.fetch = async (url, options) => {
+    observed = { url, options };
+    return new Response(JSON.stringify({ id: "email-provider-123" }), { status: 200 });
+  };
+  try {
+    const delivery = await sendProposalEmail({
+      asset: { id: "asset-1", title: "Proposal", content: "Draft" },
+      recipient: "client@example.com", apiKey: "test-key",
+      from: "Norbert <ops@example.com>", idempotencyKey: "responsibility-asset"
+    });
+    assert.equal(delivery.providerStatus, "accepted");
+    assert.equal(delivery.providerMessageId, "email-provider-123");
+    assert.equal(observed.options.headers["idempotency-key"], "responsibility-asset");
+    assert.equal(proposalContentHash("Draft").length, 64);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
