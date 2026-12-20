@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { buildProposal } from "./proposal.js";
 import { analyseClientRequest } from "./inference.js";
+import { appendEvent } from "./responsibility.js";
 
 const MAX_STEPS = 4;
 const activeRuns = new Map();
@@ -64,30 +65,52 @@ async function advanceOnce(store, responsibilityId, options = {}) {
     const worker = WORKERS.proposal_builder;
     if (worker.external) throw new Error("External worker execution is disabled in this runtime.");
     const startedAt = new Date().toISOString();
-    const analysis = await analyseClientRequest(responsibility.input.clientRequest);
-    const result = buildProposal(responsibility, responsibility.input, analysis);
-    const previousAssets = await store.listAssets();
-    result.asset.version = previousAssets.filter(asset => asset.responsibilityId === responsibilityId && asset.type === "proposal_draft").length + 1;
-    generatedAsset = result.asset;
-    extraction = result.extraction;
-    const operation = operationRecord(worker.id, {
-      startedAt,
-      summary: { assetId: result.asset.id, requirementCount: result.extraction.requirements.length, inferenceEngine: analysis.engine }
-    });
-    const withOperation = {
-      ...result.responsibility,
-      operationIds: [...(result.responsibility.operationIds || []), operation.id],
-      operations: [...(responsibility.operations || []), operation],
-      extraction: result.extraction,
-      inferenceEngine: analysis.engine
-    };
-    await store.updateResponsibility(withOperation);
-    await store.addAsset(result.asset);
-    await store.transaction(state => {
-      state.evidence ??= [];
-      state.evidence.push(result.evidence, result.businessEvidence);
-    });
-    operations.push(operation);
+    try {
+      const analysis = await analyseClientRequest(responsibility.input.clientRequest);
+      const result = buildProposal(responsibility, responsibility.input, analysis);
+      const previousAssets = await store.listAssets();
+      result.asset.version = previousAssets.filter(asset => asset.responsibilityId === responsibilityId && asset.type === "proposal_draft").length + 1;
+      const operation = operationRecord(worker.id, {
+        startedAt,
+        summary: { assetId: result.asset.id, requirementCount: result.extraction.requirements.length, inferenceEngine: analysis.engine }
+      });
+      const withOperation = {
+        ...result.responsibility,
+        operationIds: [...(result.responsibility.operationIds || []), operation.id],
+        operations: [...(responsibility.operations || []), operation],
+        extraction: result.extraction,
+        inferenceEngine: analysis.engine
+      };
+      await store.transaction(state => {
+        const index = state.responsibilities.findIndex(item => item.id === responsibilityId);
+        if (index < 0) throw new Error("Responsibility disappeared during worker execution.");
+        state.responsibilities[index] = withOperation;
+        state.assets.unshift(result.asset);
+        state.evidence ??= [];
+        state.evidence.push(result.evidence, result.businessEvidence);
+      });
+      operations.push(operation);
+      generatedAsset = result.asset;
+      extraction = result.extraction;
+    } catch (error) {
+      const failedAt = new Date().toISOString();
+      const operation = {
+        id: randomUUID(), workerId: worker.id, state: "failed", startedAt, finishedAt: failedAt,
+        error: String(error.message || "Worker failed").slice(0, 1000)
+      };
+      const failed = appendEvent({ ...responsibility, status: "blocked" }, "specialist_execution_failed", {
+        workerId: worker.id, operationId: operation.id, error: operation.error
+      });
+      const updated = {
+        ...failed,
+        status: "blocked",
+        currentState: { ...failed.currentState, stage: "blocked", blocker: operation.error },
+        operationIds: [...(failed.operationIds || []), operation.id],
+        operations: [...(responsibility.operations || []), operation]
+      };
+      await store.updateResponsibility(updated);
+      return { responsibility: updated, operations: [...operations, operation], stopped: "worker_failed", error: operation.error };
+    }
   }
 
   responsibility = await store.getResponsibility(responsibilityId);
