@@ -1,27 +1,53 @@
 # Norbert Uno
 
-Norbert is Vishn's operational intelligence product. It accepts bounded business responsibilities, maintains their state, advances permitted work, and verifies outcomes from evidence.
+Norbert is Vishn's operational responsibility product. This repository currently implements an early local workflow for one operation: preparing a client proposal from a supplied request.
 
-## Development status
+## Run locally
 
-This repository was empty at project start. The first implementation establishes an executable local MVP foundation. It is not yet a production autonomous service.
-
-## Requirements
-
-- Node.js 20 or newer
-- No third-party runtime dependencies for the initial local MVP
-
-## Run
+Requires Node.js 20 or newer.
 
 ```bash
 npm test
 npm start
 ```
 
-The local service listens on `127.0.0.1:4177` by default. Data is persisted under `.norbert-data/` unless `NORBERT_DATA_DIR` is set.
+Open `http://127.0.0.1:4177`. Data is stored in `.norbert-data/state.json` unless `NORBERT_DATA_DIR` is set.
 
-## Safety boundary
+## Current workflow
 
-The initial implementation can create and maintain proposal responsibilities and generate editable proposal assets. It does not send external communications, sign contracts, set prices, or make commitments on behalf of a business. Delivery remains an explicit, unimplemented connector until a real provider is configured and tested.
+1. Create a client proposal responsibility from an actual client request.
+2. Extract requirements and retain source quotations.
+3. Flag missing business, commercial and schedule information.
+4. Generate a proposal draft using only supplied business capability and approved pricing.
+5. Revise missing business information and generate a new asset version.
+6. Export the proposal as Markdown or printable HTML (the browser can save it as PDF).
+7. Export the requirements register as CSV.
+8. Inspect the persisted responsibility, event history and operational summary.
 
-Do not use confidential customer data in this local MVP. It has no production authentication, tenant isolation, encryption-at-rest guarantee, backup system, or security review.
+## Model inference
+
+Norbert supports an OpenAI-compatible chat-completions endpoint. Configure all three environment variables to enable model-assisted extraction:
+
+- `NORBERT_MODEL_BASE_URL` — provider API base URL, for example a compatible endpoint ending in `/v1`.
+- `NORBERT_MODEL_API_KEY` — API key.
+- `NORBERT_MODEL_NAME` — model identifier.
+
+Without all three, Norbert uses a clearly labelled deterministic fallback. It must not be represented as model inference. Model-produced requirements are rejected unless each requirement includes an exact quotation from the supplied request. Human review remains required.
+
+## Important limits
+
+This is not production-ready and does not yet complete the full Client Proposal Delivery responsibility.
+
+- No external proposal delivery or provider confirmation.
+- The approval action records internal draft review only.
+- No production identity, tenant isolation, role-based permissions or security review.
+- Local JSON persistence is not a multi-process or distributed durable database.
+- No scheduled execution, event-driven continuation or autonomous follow-up.
+- No real CRM, accounting, project-management or communication integrations.
+- No validated commercial performance benchmark.
+
+Do not enter confidential production client data. Use synthetic or anonymised requests until access controls, tenant isolation, encryption, backups and security review are implemented. Real customer pilots, contracts and external business communications require appropriate adult oversight.
+
+## Engineering principle
+
+Norbert must distinguish generated work from verified outcomes. A proposal draft is not a delivered proposal. An internal approval is not an external send. A provider acceptance is not proof that a recipient received or read a message.
