@@ -1,4 +1,4 @@
-name: Norbert checks
+name: Sesha checks
 on:
   push:
     branches: [main, "feat/**"]
