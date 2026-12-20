@@ -53,7 +53,10 @@ async function show(id) {
       await refresh(); await show(id);
     } catch (error) { alert(error.message); }
   });
-  $("#deliver")?.addEventListener("click", async () => {\n    try { const result = await api(`/api/responsibilities/${id}/deliver`, { method: "POST", body: "{}" }); await refresh(); await show(id); alert(result.message); } catch (error) { alert(error.message); }\n  });\n  $("#download-md")?.addEventListener("click", () => {
+  $("#deliver")?.addEventListener("click", async () => {
+    try { const result = await api(`/api/responsibilities/${id}/deliver`, { method: "POST", body: "{}" }); await refresh(); await show(id); alert(result.message); } catch (error) { alert(error.message); }
+  });
+  $("#download-md")?.addEventListener("click", () => {
     const blob = new Blob([proposal.content], { type: "text/markdown" });
     const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = "norbert-proposal.md"; link.click(); URL.revokeObjectURL(link.href);
   });
@@ -85,7 +88,7 @@ $("#advance").addEventListener("click", async () => {
 $("#approve").addEventListener("click", async () => {
   if (!selectedId) return;
   try {
-    const data = await api(`/api/responsibilities/${selectedId}/approve`, { method: "POST", body: "{}" });
+    const data = await api(`/api/responsibilities/${selectedId}/approve`, { method: "POST", body: JSON.stringify({ recipient: $("#delivery-recipient")?.value || "" }) });
     await refresh(); await show(selectedId); alert(data.message);
   } catch (error) { alert(error.message); }
 });
