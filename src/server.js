@@ -1,4 +1,5 @@
 import { createServer } from "node:http";
+import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { resolve, extname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -61,8 +62,8 @@ const server = createServer(async (req, res) => {
     if (req.method === "POST" && approveMatch) {
       const responsibility = await store.getResponsibility(approveMatch[1]);
       if (!responsibility) return json(res, 404, { error: "Responsibility not found." });
-      if (responsibility.status !== "awaiting_approval" && responsibility.status !== "blocked") return json(res, 409, { error: "This responsibility is not awaiting approval." });
-      const approval = { id: crypto.randomUUID(), responsibilityId: responsibility.id, decision: "approved_for_internal_use", scope: "proposal_draft_review_only", note: "Approval records internal acceptance of the draft. External delivery is not implemented.", at: new Date().toISOString() };
+      if (responsibility.status !== "awaiting_approval") return json(res, 409, { error: "Resolve the missing information before requesting approval." });
+      const approval = { id: randomUUID(), responsibilityId: responsibility.id, decision: "approved_for_internal_use", scope: "proposal_draft_review_only", note: "Approval records internal acceptance of the draft. External delivery is not implemented.", at: new Date().toISOString() };
       await store.addApproval(approval);
       const next = appendEvent(responsibility, "human_approval_recorded", { approvalId: approval.id, scope: approval.scope });
       const updated = { ...next, status: "blocked", approval };
