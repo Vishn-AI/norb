@@ -11,6 +11,8 @@ import { analyseClientRequest } from "../src/core/inference.js";
 import { requirementsCsv, proposalHtml } from "../src/core/export.js";
 import { sendProposalEmail, validateEmail, proposalContentHash } from "../src/core/delivery.js";
 import { verifyProposal } from "../src/core/verification.js";
+import { spawn } from "node:child_process";
+import { createServer } from "node:net";
 
 test("responsibility is a persisted lifecycle object with objective and desired state", () => {
   const item = createResponsibility({ title: "Proposal", objective: "Prepare a client proposal" });
@@ -282,4 +284,75 @@ test("proposal verifier checks provenance, structure, pricing and approval bound
   const verification = verifyProposal({ responsibility, input, asset: result.asset, extraction: result.extraction });
   assert.equal(verification.passed, true);
   assert.equal(verification.checks.length, 7);
+});
+
+
+test("HTTP customer journey creates, advances, exports and gates delivery", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "norbert-http-"));
+  const reservation = createServer();
+  await new Promise(resolve => reservation.listen(0, "127.0.0.1", resolve));
+  const port = reservation.address().port;
+  await new Promise(resolve => reservation.close(resolve));
+  const child = spawn(process.execPath, ["src/server.js"], {
+    cwd: process.cwd(),
+    env: { ...process.env, PORT: String(port), NORBERT_DATA_DIR: directory },
+    stdio: "ignore"
+  });
+  const base = `http://127.0.0.1:${port}`;
+  try {
+    let ready = false;
+    for (let attempt = 0; attempt < 50; attempt += 1) {
+      try {
+        const response = await fetch(base + "/api/health");
+        if (response.ok) { ready = true; break; }
+      } catch {}
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    assert.equal(ready, true, "Norbert HTTP server did not become ready");
+    const createdResponse = await fetch(base + "/api/responsibilities", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        clientName: "Example Clinic",
+        clientRequest: "We need a website redesign. It should improve customer enquiries.",
+        businessProfile: {
+          name: "North Studio",
+          services: "Website design and development",
+          approvedPricing: "Fixed fee: USD 4,000.",
+          deliveryCapacity: "Six weeks after signed approval."
+        }
+      })
+    });
+    assert.equal(createdResponse.status, 201);
+    const created = await createdResponse.json();
+    const id = created.responsibility.id;
+    const advancedResponse = await fetch(`${base}/api/responsibilities/${id}/advance`, { method: "POST" });
+    assert.equal(advancedResponse.status, 200);
+    const advanced = await advancedResponse.json();
+    assert.equal(advanced.responsibility.status, "awaiting_approval");
+    assert.equal(advanced.operations.length, 3);
+    assert.equal(advanced.responsibility.verification.passed, true);
+    const detail = await fetch(`${base}/api/responsibilities/${id}`);
+    assert.equal(detail.status, 200);
+    const detailData = await detail.json();
+    assert.equal(detailData.assets.length, 1);
+    const csv = await fetch(`${base}/api/responsibilities/${id}/export/requirements.csv`);
+    assert.equal(csv.status, 200);
+    assert.match(await csv.text(), /Requirement/);
+    const html = await fetch(`${base}/api/responsibilities/${id}/export/proposal.html`);
+    assert.equal(html.status, 200);
+    assert.match(await html.text(), /PROPOSAL WORKING DOCUMENT/);
+    const approvalResponse = await fetch(`${base}/api/responsibilities/${id}/approve`, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ recipient: "client@example.com" })
+    });
+    assert.equal(approvalResponse.status, 200);
+    const deliveryResponse = await fetch(`${base}/api/responsibilities/${id}/deliver`, { method: "POST" });
+    assert.equal(deliveryResponse.status, 503);
+    const report = await fetch(base + "/api/reports/summary");
+    assert.equal((await report.json()).totalResponsibilities, 1);
+  } finally {
+    child.kill("SIGTERM");
+    await new Promise(resolve => child.once("exit", resolve));
+    await rm(directory, { recursive: true, force: true });
+  }
 });
