@@ -43,7 +43,7 @@ async function show(id) {
     ${item.delivery ? `<div class="result-block"><h3>Provider result</h3><p>${esc(item.delivery.provider)} accepted message ${esc(item.delivery.providerMessageId)} for ${esc(item.delivery.recipient)}. Provider acceptance is not proof of inbox delivery.</p></div>` : ""}
     <div class="result-block"><h3>Activity history</h3><ul>${item.events.slice().reverse().map(event => `<li><b>${esc(event.type.replaceAll("_"," "))}</b> — ${esc(new Date(event.at).toLocaleString())}</li>`).join("")}</ul></div>
     <div class="result-block"><h3>Desired outcome</h3><p>${esc(item.desiredState.description)}</p></div>
-    <div class="result-block"><h3>Execution boundary</h3><p>Proposal preparation and evidence checks run locally. No external client communication has been sent. Approval currently records internal draft review only.</p></div>`;
+    <div class="result-block"><h3>Execution boundary</h3><p>Proposal preparation runs locally. External email is sent only after explicit recipient and proposal-version approval and only when Resend credentials are configured. Provider acceptance does not prove inbox delivery.</p></div>`;
   $("#revision-form")?.addEventListener("submit", async event => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
