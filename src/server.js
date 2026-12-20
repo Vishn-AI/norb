@@ -55,7 +55,7 @@ const server = createServer(async (req, res) => {
       return json(res, 200, { generatedAt: new Date().toISOString(), totalResponsibilities: items.length, counts, recentChanges: events.slice(0, 20) });
     }
 
-    const exportMatch = url.pathname.match(/^\/api\/responsibilities\/([a-f0-9-]{36})\/export\/(requirements\\.csv|proposal\\.html)$/i);
+    const exportMatch = url.pathname.match(/^\/api\/responsibilities\/([a-f0-9-]{36})\/export\/(requirements\.csv|proposal\.html)$/i);
     if (req.method === "GET" && exportMatch) {
       const responsibility = await store.getResponsibility(exportMatch[1]);
       if (!responsibility) return json(res, 404, { error: "Responsibility not found." });
