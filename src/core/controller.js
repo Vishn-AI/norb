@@ -52,6 +52,12 @@ async function advanceOnce(store, responsibilityId, options = {}) {
   let extraction = null;
   for (let step = 0; step < limit; step += 1) {
     responsibility = await store.getResponsibility(responsibilityId);
+    const lastOperation = responsibility.operations?.at(-1);
+    if (responsibility.currentState?.stage === "blocked" && lastOperation?.state === "failed") {
+      const retrying = appendEvent({ ...responsibility, status: "active", currentState: { ...responsibility.currentState, stage: "intake", blocker: null } }, "specialist_retry_started", { previousOperationId: lastOperation.id });
+      await store.updateResponsibility(retrying);
+      responsibility = retrying;
+    }
     const alreadyBuilt = responsibility.assetIds?.some(id => id && responsibility.currentState?.stage === "proposal_prepared");
     if (alreadyBuilt) {
       const asset = (await store.listAssets()).find(item => item.id === responsibility.assetIds.at(-1)) ?? null;
