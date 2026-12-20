@@ -7,6 +7,7 @@ import { JsonStore } from "./core/store.js";
 import { createResponsibility, appendEvent } from "./core/responsibility.js";
 import { advanceResponsibility } from "./core/controller.js";
 import { requirementsCsv, proposalHtml } from "./core/export.js";
+import { sendProposalEmail, validateEmail, proposalContentHash } from "./core/delivery.js";
 
 const root = resolve(fileURLToPath(new URL("../public", import.meta.url)));
 const store = new JsonStore(process.env.NORBERT_DATA_DIR || resolve(".norbert-data"));
@@ -110,13 +111,43 @@ const server = createServer(async (req, res) => {
     if (req.method === "POST" && approveMatch) {
       const responsibility = await store.getResponsibility(approveMatch[1]);
       if (!responsibility) return json(res, 404, { error: "Responsibility not found." });
-      if (responsibility.status !== "awaiting_approval") return json(res, 409, { error: "Resolve the missing information before requesting approval." });
-      const approval = { id: randomUUID(), responsibilityId: responsibility.id, decision: "approved_for_internal_use", scope: "proposal_draft_review_only", note: "Approval records internal acceptance of the draft. External delivery is not implemented.", at: new Date().toISOString() };
+      if (responsibility.status !== "awaiting_approval") return json(res, 409, { error: "Resolve missing information before approval." });
+      const input = await body(req);
+      const recipient = validateEmail(input.recipient);
+      const asset = (await store.listAssets()).find(item => item.responsibilityId === responsibility.id && item.type === "proposal_draft");
+      if (!asset) return json(res, 409, { error: "No proposal asset exists to approve." });
+      const approval = {
+        id: randomUUID(), responsibilityId: responsibility.id, decision: "approved_for_external_delivery",
+        scope: "send_proposal_email", recipient, assetId: asset.id, contentHash: proposalContentHash(asset.content),
+        at: new Date().toISOString()
+      };
       await store.addApproval(approval);
-      const next = appendEvent(responsibility, "human_approval_recorded", { approvalId: approval.id, scope: approval.scope });
+      const next = appendEvent({ ...responsibility, currentState: { ...responsibility.currentState, stage: "approved_pending_delivery" } }, "external_delivery_approved", { approvalId: approval.id, recipient, assetId: asset.id });
       const updated = { ...next, status: "blocked", approval };
       await store.updateResponsibility(updated);
-      return json(res, 200, { responsibility: updated, approval, message: "Draft approval recorded. External delivery is not available in this build." });
+      return json(res, 200, { responsibility: updated, approval, message: "External email delivery approved. Norbert has not sent it yet." });
+    }
+
+    const deliverMatch = url.pathname.match(/^\/api\/responsibilities\/([a-f0-9-]{36})\/deliver$/i);
+    if (req.method === "POST" && deliverMatch) {
+      const responsibility = await store.getResponsibility(deliverMatch[1]);
+      if (!responsibility) return json(res, 404, { error: "Responsibility not found." });
+      const approval = responsibility.approval;
+      if (!approval || approval.decision !== "approved_for_external_delivery") return json(res, 409, { error: "Explicit external-delivery approval is required." });
+      if (responsibility.delivery?.providerMessageId) return json(res, 200, { responsibility, delivery: responsibility.delivery, message: "Provider acceptance was already recorded; no second send was attempted." });
+      const asset = (await store.listAssets()).find(item => item.id === approval.assetId);
+      if (!asset || proposalContentHash(asset.content) !== approval.contentHash) return json(res, 409, { error: "The approved proposal changed. Review and approve the current version again." });
+      const delivery = await sendProposalEmail({
+        asset, recipient: approval.recipient,
+        apiKey: process.env.NORBERT_EMAIL_API_KEY,
+        from: process.env.NORBERT_EMAIL_FROM,
+        idempotencyKey: "norbert-" + responsibility.id + "-" + asset.id
+      });
+      const next = appendEvent({ ...responsibility, delivery, currentState: { ...responsibility.currentState, stage: "provider_accepted" } }, "delivery_provider_accepted", { provider: delivery.provider, providerMessageId: delivery.providerMessageId, recipient: delivery.recipient });
+      const updated = { ...next, status: "blocked" };
+      await store.updateResponsibility(updated);
+      await store.transaction(state => { state.deliveries ??= []; state.deliveries.unshift({ responsibilityId: responsibility.id, ...delivery, assetId: asset.id }); });
+      return json(res, 200, { responsibility: updated, delivery, message: "The email provider accepted the send request. This does not prove inbox delivery or recipient receipt." });
     }
 
     if (req.method === "GET" && url.pathname === "/") {
