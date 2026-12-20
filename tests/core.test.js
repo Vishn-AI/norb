@@ -6,7 +6,7 @@ import { advanceResponsibility } from "../src/core/controller.js";
 import { JsonStore } from "../src/core/store.js";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";\nimport { analyseClientRequest } from "../src/core/inference.js";
+import { join } from "node:path";\nimport { analyseClientRequest } from "../src/core/inference.js";\nimport { requirementsCsv, proposalHtml } from "../src/core/export.js";
 
 test("responsibility is a persisted lifecycle object with objective and desired state", () => {
   const item = createResponsibility({ title: "Proposal", objective: "Prepare a client proposal" });
@@ -157,4 +157,33 @@ test("controller persists analysis metadata and returns it on repeat", async () 
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
+});
+
+
+test("confirmed pricing and delivery capacity resolve commercial proposal blockers", () => {
+  const responsibility = createResponsibility({ title: "Proposal", objective: "Prepare proposal" });
+  const result = buildProposal(responsibility, {
+    clientName: "Example Clinic",
+    clientRequest: "We need a website redesign. It should improve customer enquiries.",
+    businessProfile: {
+      name: "North Studio",
+      services: "Website design and development",
+      approvedPricing: "Fixed fee: USD 4,000, subject to signed scope.",
+      deliveryCapacity: "Six weeks after signed approval."
+    }
+  });
+  assert.equal(result.responsibility.status, "awaiting_approval");
+  assert.equal(result.responsibility.currentState.missingInformation.length, 0);
+  assert.ok(result.businessEvidence.id);
+});
+
+test("export functions produce valid escaped business files", () => {
+  const responsibility = {
+    extraction: { requirements: [{ id: "REQ-001", text: 'Build a "site"', category: "deliverable", sourceQuote: 'Build a "site"' }] }
+  };
+  const csv = requirementsCsv(responsibility);
+  assert.match(csv, /""site""/);
+  const html = proposalHtml({ title: "<unsafe>", content: "<script>alert(1)</script>" });
+  assert.doesNotMatch(html, /<script>alert/);
+  assert.match(html, /&lt;script&gt;/);
 });
