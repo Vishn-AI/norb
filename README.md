@@ -36,6 +36,18 @@ Open `http://127.0.0.1:4177`. Local state is stored in `.norbert-data/state.json
 
 These primitives are not yet wired into a general-purpose autonomous scheduler or a live integration registry.
 
+## Receivables operations API
+
+Norbert now includes a deterministic receivables assessment endpoint:
+
+- `POST /api/operations/receivables/assess` accepts `asOf`, `invoices` and `payments`.
+- `GET /api/operations/receivables/latest` returns the latest persisted assessment.
+- Amounts are integer minor units (for example, paise or cents), with an explicit three-letter currency.
+- Payments are allocated only when an explicit invoice ID, customer ID and currency agree. Missing references and mismatches become exceptions, never guessed matches.
+- Results include invoice-level outstanding balances, overdue totals, unmatched payments, exceptions and source-record evidence references.
+
+This is a bounded reconciliation control, not a bank integration: it does not establish bank settlement or source completeness. Source data must be supplied by an authorised operator or future connector.
+
 ## Model inference
 
 Configure `NORBERT_MODEL_BASE_URL`, `NORBERT_MODEL_API_KEY` and `NORBERT_MODEL_NAME` to enable model-assisted extraction through an OpenAI-compatible endpoint. Without all three, Norbert uses a labelled deterministic fallback. Model requirements are accepted only when exact source quotations can be validated. Human review remains required.

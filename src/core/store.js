@@ -14,7 +14,7 @@ export class JsonStore {
     try { await readFile(this.file, "utf8"); }
     catch (error) {
       if (error.code !== "ENOENT") throw error;
-      await this.#write({ responsibilities: [], assets: [], approvals: [] });
+      await this.#write({ responsibilities: [], assets: [], approvals: [], receivablesAssessments: [] });
     }
   }
 
@@ -89,5 +89,18 @@ export class JsonStore {
 
   async listApprovals() {
     return (await this.#read()).approvals;
+  }
+
+  async addReceivablesAssessment(assessment) {
+    return this.transaction(state => {
+      state.receivablesAssessments ??= [];
+      state.receivablesAssessments.unshift(assessment);
+      return assessment;
+    });
+  }
+
+  async listReceivablesAssessments() {
+    const state = await this.#read();
+    return state.receivablesAssessments ?? [];
   }
 }
