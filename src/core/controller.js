@@ -1,0 +1,81 @@
+import { randomUUID } from "node:crypto";
+import { buildProposal } from "./proposal.js";
+
+const MAX_STEPS = 4;
+
+/**
+ * Norbert's bounded responsibility loop.
+ * A worker may only run when its preconditions hold. Each completed operation
+ * is persisted before the next worker is considered. External actions are not
+ * registered in this initial runtime.
+ */
+export const WORKERS = Object.freeze({
+  proposal_builder: {
+    id: "proposal_builder",
+    requires: ["intake_received"],
+    produces: ["proposal_asset_generated"],
+    external: false
+  }
+});
+
+function operationRecord(workerId, result) {
+  return {
+    id: randomUUID(),
+    workerId,
+    state: "succeeded",
+    startedAt: result.startedAt,
+    finishedAt: new Date().toISOString(),
+    result: result.summary
+  };
+}
+
+export async function advanceResponsibility(store, responsibilityId, options = {}) {
+  const limit = Math.min(MAX_STEPS, Math.max(1, Number(options.maxSteps) || MAX_STEPS));
+  let responsibility = await store.getResponsibility(responsibilityId);
+  if (!responsibility) throw Object.assign(new Error("Responsibility not found."), { statusCode: 404 });
+  if (["completed", "failed", "cancelled"].includes(responsibility.status)) {
+    return { responsibility, operations: [], stopped: "terminal_state" };
+  }
+
+  const operations = [];
+  let generatedAsset = null;
+  let extraction = null;
+  for (let step = 0; step < limit; step += 1) {
+    responsibility = await store.getResponsibility(responsibilityId);
+    const alreadyBuilt = responsibility.assetIds?.some(id => id && responsibility.currentState?.stage === "proposal_prepared");
+    if (alreadyBuilt) {
+      const asset = (await store.listAssets()).find(item => item.id === responsibility.assetIds.at(-1)) ?? null;
+      return { responsibility, operations, asset, extraction: null, stopped: "awaiting_missing_information_or_review" };
+    }
+
+    if (responsibility.type !== "client_proposal" || responsibility.currentState?.stage !== "intake") {
+      return { responsibility, operations, stopped: "no_eligible_worker" };
+    }
+
+    const worker = WORKERS.proposal_builder;
+    if (worker.external) throw new Error("External worker execution is disabled in this runtime.");
+    const startedAt = new Date().toISOString();
+    const result = buildProposal(responsibility, responsibility.input);
+    generatedAsset = result.asset;
+    extraction = result.extraction;
+    const operation = operationRecord(worker.id, {
+      startedAt,
+      summary: { assetId: result.asset.id, requirementCount: result.extraction.requirements.length }
+    });
+    const withOperation = {
+      ...result.responsibility,
+      operationIds: [...(result.responsibility.operationIds || []), operation.id],
+      operations: [...(responsibility.operations || []), operation]
+    };
+    await store.updateResponsibility(withOperation);
+    await store.addAsset(result.asset);
+    await store.transaction(state => {
+      state.evidence ??= [];
+      state.evidence.push(result.evidence);
+    });
+    operations.push(operation);
+  }
+
+  responsibility = await store.getResponsibility(responsibilityId);
+  return { responsibility, operations, asset: generatedAsset, extraction, stopped: "step_limit" };
+}

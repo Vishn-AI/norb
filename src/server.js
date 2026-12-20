@@ -5,7 +5,7 @@ import { resolve, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { JsonStore } from "./core/store.js";
 import { createResponsibility, appendEvent } from "./core/responsibility.js";
-import { buildProposal } from "./core/proposal.js";
+import { advanceResponsibility } from "./core/controller.js";
 
 const root = resolve(fileURLToPath(new URL("../public", import.meta.url)));
 const store = new JsonStore(process.env.NORBERT_DATA_DIR || resolve(".norbert-data"));
@@ -48,14 +48,8 @@ const server = createServer(async (req, res) => {
 
     const proposalMatch = url.pathname.match(/^\/api\/responsibilities\/([a-f0-9-]{36})\/advance$/i);
     if (req.method === "POST" && proposalMatch) {
-      const responsibility = await store.getResponsibility(proposalMatch[1]);
-      if (!responsibility) return json(res, 404, { error: "Responsibility not found." });
-      if (responsibility.type !== "client_proposal") return json(res, 409, { error: "No specialist is registered for this responsibility type." });
-      const result = buildProposal(responsibility, responsibility.input);
-      await store.updateResponsibility(result.responsibility);
-      await store.addAsset(result.asset);
-      await store.transaction(state => { state.evidence ??= []; state.evidence.push(result.evidence); });
-      return json(res, 200, { responsibility: result.responsibility, asset: result.asset, extraction: result.extraction });
+      const result = await advanceResponsibility(store, proposalMatch[1]);
+      return json(res, 200, result);
     }
 
     const approveMatch = url.pathname.match(/^\/api\/responsibilities\/([a-f0-9-]{36})\/approve$/i);

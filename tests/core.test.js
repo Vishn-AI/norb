@@ -2,6 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createResponsibility, appendEvent, verifyResponsibility } from "../src/core/responsibility.js";
 import { extractRequirements, buildProposal } from "../src/core/proposal.js";
+import { advanceResponsibility } from "../src/core/controller.js";
+import { JsonStore } from "../src/core/store.js";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 test("responsibility is a persisted lifecycle object with objective and desired state", () => {
   const item = createResponsibility({ title: "Proposal", objective: "Prepare a client proposal" });
@@ -59,4 +64,44 @@ test("proposal generator retains supplied approved pricing without fabricating t
   });
   assert.match(result.asset.content, /USD 4,000/);
   assert.doesNotMatch(result.asset.content, /USD 5,000/);
+});
+
+
+test("responsibility controller advances intake once and is idempotent on repeat", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "norbert-controller-"));
+  try {
+    const store = new JsonStore(directory);
+    await store.init();
+    const responsibility = {
+      ...createResponsibility({ title: "Proposal", objective: "Prepare proposal" }),
+      type: "client_proposal",
+      input: {
+        clientName: "Example Clinic",
+        clientRequest: "We need a website redesign for our clinic. It should improve patient enquiries and work on mobile.",
+        businessProfile: { name: "North Studio", services: "Website design" }
+      }
+    };
+    await store.createResponsibility(responsibility);
+    const first = await advanceResponsibility(store, responsibility.id);
+    assert.equal(first.operations.length, 1);
+    assert.equal(first.responsibility.currentState.stage, "proposal_prepared");
+    assert.equal((await store.listAssets()).length, 1);
+    const second = await advanceResponsibility(store, responsibility.id);
+    assert.equal(second.operations.length, 0);
+    assert.equal((await store.listAssets()).length, 1);
+    assert.equal(second.stopped, "awaiting_missing_information_or_review");
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("controller refuses unknown responsibility without running a worker", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "norbert-controller-"));
+  try {
+    const store = new JsonStore(directory);
+    await store.init();
+    await assert.rejects(() => advanceResponsibility(store, "missing"), /Responsibility not found/);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
