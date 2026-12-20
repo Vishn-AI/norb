@@ -123,7 +123,12 @@ const server = createServer(async (req, res) => {
       };
       const next = appendEvent({ ...responsibility, currentState: { ...responsibility.currentState, stage: "approved_pending_delivery" } }, "external_delivery_approved", { approvalId: approval.id, recipient, assetId: asset.id });
       const updated = { ...next, status: "blocked", approval };
-      await store.transaction(state => {\n        state.approvals.unshift(approval);\n        const index = state.responsibilities.findIndex(item => item.id === responsibility.id);\n        if (index < 0) throw new Error("Responsibility disappeared during approval.");\n        state.responsibilities[index] = updated;\n      });
+      await store.transaction(state => {
+        state.approvals.unshift(approval);
+        const index = state.responsibilities.findIndex(item => item.id === responsibility.id);
+        if (index < 0) throw new Error("Responsibility disappeared during approval.");
+        state.responsibilities[index] = updated;
+      });
       return json(res, 200, { responsibility: updated, approval, message: "External email delivery approved. Norbert has not sent it yet." });
     }
 
@@ -144,7 +149,13 @@ const server = createServer(async (req, res) => {
       });
       const next = appendEvent({ ...responsibility, delivery, currentState: { ...responsibility.currentState, stage: "provider_accepted" } }, "delivery_provider_accepted", { provider: delivery.provider, providerMessageId: delivery.providerMessageId, recipient: delivery.recipient });
       const updated = { ...next, status: "blocked" };
-      await store.transaction(state => {\n        const index = state.responsibilities.findIndex(item => item.id === responsibility.id);\n        if (index < 0) throw new Error("Responsibility disappeared during delivery recording.");\n        state.responsibilities[index] = updated;\n        state.deliveries ??= [];\n        state.deliveries.unshift({ responsibilityId: responsibility.id, ...delivery, assetId: asset.id });\n      });
+      await store.transaction(state => {
+        const index = state.responsibilities.findIndex(item => item.id === responsibility.id);
+        if (index < 0) throw new Error("Responsibility disappeared during delivery recording.");
+        state.responsibilities[index] = updated;
+        state.deliveries ??= [];
+        state.deliveries.unshift({ responsibilityId: responsibility.id, ...delivery, assetId: asset.id });
+      });
       return json(res, 200, { responsibility: updated, delivery, message: "The email provider accepted the send request. This does not prove inbox delivery or recipient receipt." });
     }
 
