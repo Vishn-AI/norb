@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { buildProposal } from "./proposal.js";
-import { appendEvent } from "./responsibility.js";
 
 const MAX_STEPS = 4;
 
@@ -39,11 +38,14 @@ export async function advanceResponsibility(store, responsibilityId, options = {
   }
 
   const operations = [];
+  let generatedAsset = null;
+  let extraction = null;
   for (let step = 0; step < limit; step += 1) {
     responsibility = await store.getResponsibility(responsibilityId);
     const alreadyBuilt = responsibility.assetIds?.some(id => id && responsibility.currentState?.stage === "proposal_prepared");
     if (alreadyBuilt) {
-      return { responsibility, operations, stopped: "awaiting_missing_information_or_review" };
+      const asset = (await store.listAssets()).find(item => item.id === responsibility.assetIds.at(-1)) ?? null;
+      return { responsibility, operations, asset, extraction: null, stopped: "awaiting_missing_information_or_review" };
     }
 
     if (responsibility.type !== "client_proposal" || responsibility.currentState?.stage !== "intake") {
@@ -54,6 +56,8 @@ export async function advanceResponsibility(store, responsibilityId, options = {
     if (worker.external) throw new Error("External worker execution is disabled in this runtime.");
     const startedAt = new Date().toISOString();
     const result = buildProposal(responsibility, responsibility.input);
+    generatedAsset = result.asset;
+    extraction = result.extraction;
     const operation = operationRecord(worker.id, {
       startedAt,
       summary: { assetId: result.asset.id, requirementCount: result.extraction.requirements.length }
@@ -73,5 +77,5 @@ export async function advanceResponsibility(store, responsibilityId, options = {
   }
 
   responsibility = await store.getResponsibility(responsibilityId);
-  return { responsibility, operations, stopped: "step_limit" };
+  return { responsibility, operations, asset: generatedAsset, extraction, stopped: "step_limit" };
 }
