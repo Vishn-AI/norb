@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { buildProposal } from "./proposal.js";
+import { analyseClientRequest } from "./inference.js";
 
 const MAX_STEPS = 4;
 
@@ -55,12 +56,13 @@ export async function advanceResponsibility(store, responsibilityId, options = {
     const worker = WORKERS.proposal_builder;
     if (worker.external) throw new Error("External worker execution is disabled in this runtime.");
     const startedAt = new Date().toISOString();
-    const result = buildProposal(responsibility, responsibility.input);
+    const analysis = await analyseClientRequest(responsibility.input.clientRequest);
+    const result = buildProposal(responsibility, responsibility.input, analysis);
     generatedAsset = result.asset;
     extraction = result.extraction;
     const operation = operationRecord(worker.id, {
       startedAt,
-      summary: { assetId: result.asset.id, requirementCount: result.extraction.requirements.length }
+      summary: { assetId: result.asset.id, requirementCount: result.extraction.requirements.length, inferenceEngine: analysis.engine }
     });
     const withOperation = {
       ...result.responsibility,
