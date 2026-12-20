@@ -9,7 +9,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { analyseClientRequest } from "../src/core/inference.js";
 import { requirementsCsv, proposalHtml } from "../src/core/export.js";
-import { sendProposalEmail, validateEmail, proposalContentHash } from "../src/core/delivery.js";\nimport { verifyProposal } from "../src/core/verification.js";
+import { sendProposalEmail, validateEmail, proposalContentHash } from "../src/core/delivery.js";
+import { verifyProposal } from "../src/core/verification.js";
 
 test("responsibility is a persisted lifecycle object with objective and desired state", () => {
   const item = createResponsibility({ title: "Proposal", objective: "Prepare a client proposal" });
@@ -86,7 +87,8 @@ test("responsibility controller advances intake once and is idempotent on repeat
     };
     await store.createResponsibility(responsibility);
     const first = await advanceResponsibility(store, responsibility.id);
-    assert.equal(first.operations.length, 3);\n    assert.deepEqual(first.operations.map(item => item.workerId), ["requirements_analyst", "proposal_builder", "proposal_verifier"]);
+    assert.equal(first.operations.length, 3);
+    assert.deepEqual(first.operations.map(item => item.workerId), ["requirements_analyst", "proposal_builder", "proposal_verifier"]);
     assert.equal(first.responsibility.currentState.stage, "proposal_prepared");
     assert.equal((await store.listAssets()).length, 1);
     const second = await advanceResponsibility(store, responsibility.id);
