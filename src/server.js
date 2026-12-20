@@ -8,6 +8,7 @@ import { createResponsibility, appendEvent } from "./core/responsibility.js";
 import { advanceResponsibility } from "./core/controller.js";
 import { requirementsCsv, proposalHtml } from "./core/export.js";
 import { sendProposalEmail, validateEmail, proposalContentHash } from "./core/delivery.js";
+import { assessReceivables } from "./core/operations.js";
 
 const root = resolve(fileURLToPath(new URL("../public", import.meta.url)));
 const store = new JsonStore(process.env.NORBERT_DATA_DIR || resolve(".norbert-data"));
@@ -31,6 +32,17 @@ const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://localhost");
     if (req.method === "GET" && url.pathname === "/api/health") return json(res, 200, { ok: true, service: "norbert-uno", persistence: "local-json", mode: "local-development", modelProviderConfigured: Boolean(process.env.NORBERT_MODEL_BASE_URL && process.env.NORBERT_MODEL_API_KEY && process.env.NORBERT_MODEL_NAME), emailDeliveryConfigured: Boolean(process.env.NORBERT_EMAIL_API_KEY && process.env.NORBERT_EMAIL_FROM) });
+    if (req.method === "GET" && url.pathname === "/api/operations/receivables/latest") {
+      const assessments = (await store.listReceivablesAssessments()).slice(0, 1);
+      return json(res, 200, { assessment: assessments[0] || null });
+    }
+    if (req.method === "POST" && url.pathname === "/api/operations/receivables/assess") {
+      const input = await body(req);
+      const assessment = assessReceivables({ invoices: input.invoices, payments: input.payments, asOf: input.asOf });
+      await store.addReceivablesAssessment(assessment);
+      return json(res, 201, { assessment });
+    }
+
     if (req.method === "GET" && url.pathname === "/api/responsibilities") return json(res, 200, { responsibilities: await store.listResponsibilities() });
     if (req.method === "GET" && url.pathname === "/api/assets") return json(res, 200, { assets: await store.listAssets() });
 

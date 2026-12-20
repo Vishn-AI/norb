@@ -1,6 +1,6 @@
 # Norbert Uno
 
-Norbert is Vishn's operational responsibility product. This repository currently implements an early local workflow for one operation: preparing a client proposal from a supplied request.
+Norbert is Vishn's operational responsibility system. Its unit of work is a persistent responsibility, not a chat turn. The current product includes a local client-proposal workflow and tested foundations for dependency-aware planning and specialist execution.
 
 ## Run locally
 
@@ -8,57 +8,66 @@ Requires Node.js 20 or newer.
 
 ```bash
 npm test
+npm run check
 npm start
 ```
 
-Open `http://127.0.0.1:4177`. Data is stored in `.norbert-data/state.json` unless `NORBERT_DATA_DIR` is set.
+Open `http://127.0.0.1:4177`. Local state is stored in `.norbert-data/state.json` unless `NORBERT_DATA_DIR` is set.
 
-## Current workflow
+## Current product workflow
 
-1. Create a client proposal responsibility from an actual client request.
+1. Create a responsibility from a supplied client request.
 2. Extract requirements and retain source quotations.
-3. Flag missing business, commercial and schedule information.
-4. Generate a proposal draft using only supplied business capability and approved pricing.
-5. Revise missing business information and generate a new asset version.
-6. Export the proposal as Markdown or printable HTML (the browser can save it as PDF).
-7. Export the requirements register as CSV.
-8. Inspect the persisted responsibility, event history and operational summary.
-9. Approve a specific proposal version and recipient, then send through Resend when configured.
-10. Record the provider message identifier and acceptance result without claiming inbox delivery.
+3. Identify missing business, commercial and schedule information.
+4. Prepare a proposal using supplied business capabilities and approved pricing.
+5. Verify the proposal against explicit checks.
+6. Revise missing information and version the asset.
+7. Export the proposal and requirements register.
+8. Approve a specific proposal version and recipient before sending.
+9. Record email-provider acceptance without claiming inbox delivery.
+
+## Intelligence foundations
+
+- `src/core/planner.js`: validates dependency graphs, rejects cycles, orders tasks, and selects work only when dependencies, permissions, risk and budget permit.
+- `src/core/worker-runtime.js`: executes one registered specialist under permission and risk gates, persists operation state, requires evidence-backed verification, and records failures.
+- Worker handlers must provide both `run` and `verify`. A successful return value alone is not completion.
+- Each worker receives a deterministic idempotency key. Integrations must honor it to deduplicate retries after a process interruption.
+- External tasks require task-specific approval. Planning never grants authority to execute.
+
+These primitives are not yet wired into a general-purpose autonomous scheduler or a live integration registry.
+
+## Receivables operations API
+
+Norbert now includes a deterministic receivables assessment endpoint:
+
+- `POST /api/operations/receivables/assess` accepts `asOf`, `invoices` and `payments`.
+- `GET /api/operations/receivables/latest` returns the latest persisted assessment.
+- Amounts are integer minor units (for example, paise or cents), with an explicit three-letter currency.
+- Payments are allocated only when an explicit invoice ID, customer ID and currency agree. Missing references and mismatches become exceptions, never guessed matches.
+- Results include invoice-level outstanding balances, overdue totals, unmatched payments, exceptions and source-record evidence references.
+
+This is a bounded reconciliation control, not a bank integration: it does not establish bank settlement or source completeness. Source data must be supplied by an authorised operator or future connector.
 
 ## Model inference
 
-Norbert supports an OpenAI-compatible chat-completions endpoint. Configure all three environment variables to enable model-assisted extraction:
+Configure `NORBERT_MODEL_BASE_URL`, `NORBERT_MODEL_API_KEY` and `NORBERT_MODEL_NAME` to enable model-assisted extraction through an OpenAI-compatible endpoint. Without all three, Norbert uses a labelled deterministic fallback. Model requirements are accepted only when exact source quotations can be validated. Human review remains required.
 
-- `NORBERT_MODEL_BASE_URL` — provider API base URL, for example a compatible endpoint ending in `/v1`.
-- `NORBERT_MODEL_API_KEY` — API key.
-- `NORBERT_MODEL_NAME` — model identifier.
+## Email delivery
 
-Without all three, Norbert uses a clearly labelled deterministic fallback. It must not be represented as model inference. Model-produced requirements are rejected unless each requirement includes an exact quotation from the supplied request. Human review remains required.
+Configure `NORBERT_EMAIL_API_KEY` and `NORBERT_EMAIL_FROM` to enable Resend. A user must approve the exact proposal version and recipient. The content hash is checked before sending and an idempotency key is used. Provider acceptance is not proof of inbox delivery.
 
-## Email delivery configuration
+## Current limits — not production-ready
 
-Norbert can send an explicitly approved proposal through Resend when both environment variables are configured:
+- Local JSON persistence is not a distributed transactional database.
+- No production identity, tenant isolation, role-based access control or security review.
+- No general-purpose autonomous scheduler, event ingestion or autonomous follow-up.
+- No live CRM, accounting, ERP, project-management or communication integrations.
+- Live email delivery is not configured or verified in this environment.
+- No independently validated commercial performance benchmark.
+- No claim of general intelligence or superiority over existing systems is established.
 
-- `NORBERT_EMAIL_API_KEY` — Resend API key.
-- `NORBERT_EMAIL_FROM` — verified sender identity.
+Do not use confidential production client data until access controls, tenant isolation, encryption, backups and security review are complete. Production customer pilots and external communications require appropriate adult oversight.
 
-The user must approve the exact proposal version and recipient before the send endpoint can run. The content hash is checked again before sending. The request uses a deterministic idempotency key. Norbert records the provider message ID and provider acceptance only; this is not proof of recipient inbox delivery. No email credentials are committed to the repository.
+## Engineering standard
 
-## Important limits
-
-This is not production-ready and does not yet complete the full Client Proposal Delivery responsibility.
-
-- Live email delivery has not been configured or tested in this environment; no recipient inbox-delivery confirmation is implemented.
-- The provider adapter records acceptance and message ID only; that is not proof of recipient receipt.
-- No production identity, tenant isolation, role-based permissions or security review.
-- Local JSON persistence is not a multi-process or distributed durable database.
-- No scheduled execution, event-driven continuation or autonomous follow-up.
-- No real CRM, accounting, project-management or communication integrations.
-- No validated commercial performance benchmark.
-
-Do not enter confidential production client data. Use synthetic or anonymised requests until access controls, tenant isolation, encryption, backups and security review are implemented. Real customer pilots, contracts and external business communications require appropriate adult oversight.
-
-## Engineering principle
-
-Norbert must distinguish generated work from verified outcomes. A proposal draft is not a delivered proposal. An internal approval is not an external send. A provider acceptance is not proof that a recipient received or read a message.
+Norbert distinguishes proposed, prepared, approved, executed, provider-accepted and independently verified states. It preserves evidence and uncertainty. It must never convert a generated claim into a verified business outcome.
