@@ -165,7 +165,7 @@ const server = createServer(async (req, res) => {
     }
     return json(res, 404, { error: "Route not found." });
   } catch (error) {
-    return json(res, 400, { error: error.message || "Request failed." });
+    return json(res, error.statusCode || 400, { error: error.message || "Request failed." });
   }
 });
 
