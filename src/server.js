@@ -46,7 +46,7 @@ const server = createServer(async (req, res) => {
       return json(res, 201, { responsibility: withInput });
     }
 
-    const proposalMatch = url.pathname.match(/^\\/api\\/responsibilities\\/([a-f0-9-]{36})\\/advance$/i);
+    const proposalMatch = url.pathname.match(/^\/api\/responsibilities\/([a-f0-9-]{36})\/advance$/i);
     if (req.method === "POST" && proposalMatch) {
       const result = await advanceResponsibility(store, proposalMatch[1]);
       return json(res, 200, result);
