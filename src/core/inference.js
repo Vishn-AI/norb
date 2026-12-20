@@ -4,13 +4,13 @@ const SYSTEM = `You are Norbert Uno's requirements analyst. Extract only facts e
 Every sourceQuote must be an exact substring. If uncertain, omit the claim and add it to missingInformation. No markdown.`;
 
 function deterministic(request) {
-  const sentences = request.split(/(?<=[.!?])\\s+|\\n+/).map(value => value.trim()).filter(Boolean);
+  const sentences = request.split(/(?<=[.!?])\s+|\n+/).map(value => value.trim()).filter(Boolean);
   const patterns = [
-    ["deliverable", /\\b(website|web\\s?site|redesign|app|application|portal|e-commerce|ecommerce|branding|campaign|proposal|integration|dashboard)\\b/i],
-    ["deadline", /\\b(by|before|deadline|launch|within)\\b.*\\b(\\d+\\s*(day|week|month)|\\w+\\s+\\d{1,2}|\\d{4}-\\d{2}-\\d{2})/i],
-    ["budget", /\\b(budget|€|\\$|£|₹|usd|eur|inr)\\b/i],
-    ["constraint", /\\b(must|need|require|should|cannot|can't|only|existing|platform|accessibility|mobile|security)\\b/i],
-    ["objective", /\\b(increase|reduce|improve|enable|support|help|goal|objective|conversion|sales|leads|customers)\\b/i]
+    ["deliverable", /\b(website|web\s?site|redesign|app|application|portal|e-commerce|ecommerce|branding|campaign|proposal|integration|dashboard)\b/i],
+    ["deadline", /\b(by|before|deadline|launch|within)\b.*\b(\d+\s*(day|week|month)|\w+\s+\d{1,2}|\d{4}-\d{2}-\d{2})/i],
+    ["budget", /\b(budget|€|\$|£|₹|usd|eur|inr)\b/i],
+    ["constraint", /\b(must|need|require|should|cannot|can't|only|existing|platform|accessibility|mobile|security)\b/i],
+    ["objective", /\b(increase|reduce|improve|enable|support|help|goal|objective|conversion|sales|leads|customers)\b/i]
   ];
   const requirements = sentences.map((text, index) => ({
     id: "REQ-" + String(index + 1).padStart(3, "0"),
@@ -30,7 +30,7 @@ function deterministic(request) {
 
 function parseJson(content) {
   if (typeof content !== "string") throw new Error("Model returned no text content.");
-  const stripped = content.trim().replace(/^\`\`\`(?:json)?\\s*/i, "").replace(/\\s*\`\`\`$/, "");
+  const stripped = content.trim().replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/, "");
   return JSON.parse(stripped);
 }
 
@@ -60,7 +60,7 @@ export async function analyseClientRequest(request, env = process.env) {
   const apiKey = env.NORBERT_MODEL_API_KEY;
   const model = env.NORBERT_MODEL_NAME;
   if (!baseUrl || !apiKey || !model) return deterministic(request);
-  const endpoint = baseUrl.replace(/\\/$/, "") + "/chat/completions";
+  const endpoint = baseUrl.replace(/\/$/, "") + "/chat/completions";
   const response = await fetch(endpoint, {
     method: "POST",
     headers: { "authorization": "Bearer " + apiKey, "content-type": "application/json" },
