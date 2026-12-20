@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { analyseClientRequest } from "../src/core/inference.js";
 import { requirementsCsv, proposalHtml } from "../src/core/export.js";
-import { sendProposalEmail, validateEmail, proposalContentHash } from "../src/core/delivery.js";
+import { sendProposalEmail, validateEmail, proposalContentHash } from "../src/core/delivery.js";\nimport { verifyProposal } from "../src/core/verification.js";
 
 test("responsibility is a persisted lifecycle object with objective and desired state", () => {
   const item = createResponsibility({ title: "Proposal", objective: "Prepare a client proposal" });
@@ -86,7 +86,7 @@ test("responsibility controller advances intake once and is idempotent on repeat
     };
     await store.createResponsibility(responsibility);
     const first = await advanceResponsibility(store, responsibility.id);
-    assert.equal(first.operations.length, 1);
+    assert.equal(first.operations.length, 3);\n    assert.deepEqual(first.operations.map(item => item.workerId), ["requirements_analyst", "proposal_builder", "proposal_verifier"]);
     assert.equal(first.responsibility.currentState.stage, "proposal_prepared");
     assert.equal((await store.listAssets()).length, 1);
     const second = await advanceResponsibility(store, responsibility.id);
@@ -260,4 +260,24 @@ test("failed specialist work is visible and can be retried", async () => {
     if (oldName === undefined) delete process.env.NORBERT_MODEL_NAME; else process.env.NORBERT_MODEL_NAME = oldName;
     await rm(directory, { recursive: true, force: true });
   }
+});
+
+
+test("proposal verifier checks provenance, structure, pricing and approval boundary", () => {
+  const responsibility = createResponsibility({ title: "Proposal", objective: "Prepare proposal" });
+  const input = {
+    clientRequest: "We need a website redesign. It should improve customer enquiries.",
+    businessProfile: { approvedPricing: "Fixed fee: USD 4,000." }
+  };
+  const analysis = {
+    requirements: [
+      { id: "REQ-001", text: "We need a website redesign.", category: "deliverable", sourceQuote: "We need a website redesign.", source: "client_request" },
+      { id: "REQ-002", text: "It should improve customer enquiries.", category: "objective", sourceQuote: "It should improve customer enquiries.", source: "client_request" }
+    ],
+    missingInformation: [], engine: "test", confidence: "test"
+  };
+  const result = buildProposal(responsibility, input, analysis);
+  const verification = verifyProposal({ responsibility, input, asset: result.asset, extraction: result.extraction });
+  assert.equal(verification.passed, true);
+  assert.equal(verification.checks.length, 7);
 });
