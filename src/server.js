@@ -33,7 +33,7 @@ const server = createServer(async (req, res) => {
     if (req.method === "GET" && url.pathname === "/api/responsibilities") return json(res, 200, { responsibilities: await store.listResponsibilities() });
     if (req.method === "GET" && url.pathname === "/api/assets") return json(res, 200, { assets: await store.listAssets() });
 
-    const detailMatch = url.pathname.match(/^\\/api\\/responsibilities\\/([a-f0-9-]{36})$/i);
+    const detailMatch = url.pathname.match(/^\/api\/responsibilities\/([a-f0-9-]{36})$/i);
     if (req.method === "GET" && detailMatch) {
       const responsibility = await store.getResponsibility(detailMatch[1]);
       if (!responsibility) return json(res, 404, { error: "Responsibility not found." });
@@ -54,7 +54,7 @@ const server = createServer(async (req, res) => {
       return json(res, 200, { generatedAt: new Date().toISOString(), totalResponsibilities: items.length, counts, recentChanges: events.slice(0, 20) });
     }
 
-    const exportMatch = url.pathname.match(/^\\/api\\/responsibilities\\/([a-f0-9-]{36})\\/export\\/(requirements\\.csv|proposal\\.html)$/i);
+    const exportMatch = url.pathname.match(/^\/api\/responsibilities\/([a-f0-9-]{36})\/export\/(requirements\\.csv|proposal\\.html)$/i);
     if (req.method === "GET" && exportMatch) {
       const responsibility = await store.getResponsibility(exportMatch[1]);
       if (!responsibility) return json(res, 404, { error: "Responsibility not found." });
@@ -83,7 +83,7 @@ const server = createServer(async (req, res) => {
       return json(res, 201, { responsibility: withInput });
     }
 
-    const reviseMatch = url.pathname.match(/^\\/api\\/responsibilities\\/([a-f0-9-]{36})\\/revise$/i);
+    const reviseMatch = url.pathname.match(/^\/api\/responsibilities\/([a-f0-9-]{36})\/revise$/i);
     if (req.method === "POST" && reviseMatch) {
       const responsibility = await store.getResponsibility(reviseMatch[1]);
       if (!responsibility) return json(res, 404, { error: "Responsibility not found." });
