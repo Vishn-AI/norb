@@ -87,3 +87,12 @@ The receivables demonstration and constrained prioritisation workflow are docume
 Sesha delegates evidence-backed operational reviews to the shared, model-free [Vishn intelligence core](https://github.com/Vishn-AI/VishnAI). The operating cycle uses Bayesian reliability estimates from verified outcomes, expected-utility ranking, constrained portfolio optimisation, explicit hypothesis updates and information-theoretic uncertainty reporting. Sesha supplies the business records and remains responsible for domain workflows.
 
 The mathematical methods are bounded decision procedures, not a trained general-purpose neural model. Sesha does not call chatbots or external language models at runtime. Its deterministic requirement extractor preserves source quotations and flags missing information; ambiguous intent remains subject to operator review.
+
+
+## Cloudflare production runtime
+
+The production Pages project serves `public/`. Requests under `/api/*` are routed through `functions/api/[[path]].js` to the `sesha-api` Worker using the `SESHA_API` service binding. The Worker uses a SQLite-backed Durable Object per anonymous browser session; a secure, HTTP-only session cookie separates workspaces. Its Durable Object alarm invokes the bundled Vishn model-free intelligence cycle every minute and advances only registered internal client-proposal work. The public API does not expose a shared global task store.
+
+The Worker entrypoint is `worker.js`; its portable business logic and the exact Vishn decision-engine modules used by the Worker are kept under `core/` and `engine/`. The Worker is deployed as `sesha-api` with a `STATE` Durable Object binding. Email delivery is disabled until `SESHA_EMAIL_API_KEY` and `SESHA_EMAIL_FROM` are configured as Worker secrets. External communication remains approval-gated.
+
+This is still bounded operational autonomy, not arbitrary business-workflow execution. The current registered specialist chain handles client-proposal intake, requirement extraction, proposal drafting and independent verification. Receivables reconciliation is deterministic and operator-initiated; it does not modify accounting ledgers or contact customers.
