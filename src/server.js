@@ -113,7 +113,7 @@ const server = createServer(async (req, res) => {
       });
       const withInput = { ...responsibility, input: { clientName: input.clientName || "", clientRequest: input.clientRequest || "", businessProfile: input.businessProfile || {} } };
       if (typeof withInput.input.clientRequest !== "string" || withInput.input.clientRequest.trim().length < 30) return json(res, 400, { error: "clientRequest must contain at least 30 characters." });
-      if (!/\\b(proposal|quote|estimate|client request|website|redesign|scope of work)\\b/i.test(withInput.input.clientRequest)) return json(res, 422, { error: "This runtime currently supports client-proposal responsibilities. Other business operations are not yet registered as executable workflows." });
+      if (!/(proposal|quote|estimate|client request|website|redesign|scope of work)/i.test(withInput.input.clientRequest)) return json(res, 422, { error: "This runtime currently supports client-proposal responsibilities. Other business operations are not yet registered as executable workflows." });
       await store.createResponsibility(withInput);
       void runtime.wake();
       return json(res, 201, { responsibility: withInput, execution: "scheduled" });
