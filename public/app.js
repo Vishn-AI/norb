@@ -1,7 +1,7 @@
 import "./receivables-workspace.js";
 
 const $ = selector => document.querySelector(selector);
-let selectedId = null, busy = false, refreshHandle = null;
+let selectedId = null, busy = false, refreshHandle = null, recognition = null;
 async function api(path, options = {}) {
   const response = await fetch(path, { ...options, headers: { "content-type": "application/json", ...(options.headers || {}) } });
   const data = await response.json().catch(() => ({}));
@@ -17,7 +17,20 @@ function message(role, content) {
 }
 function showVishnReply(reply){const parts=[reply.answer];if(reply.suggested_next_step)parts.push("Next step: "+reply.suggested_next_step);if(reply.evidence?.length)parts.push("Evidence: "+reply.evidence.map(item=>item.ref).join(", "));if(reply.limitations?.length)parts.push("Limits: "+reply.limitations.join("; "));message("assistant",parts.join("\n\n"));}
 function setBusy(value){busy=value;$("#send-button").disabled=value;$("#send-button").textContent=value?"…":"↑";}
-function statusLabel(status){return String(status||"active").replaceAll("_"," ");}
+
+function setupVoiceInput(){
+  const button=$("#voice-button"),status=$("#voice-status"),input=$("#prompt");
+  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SpeechRecognition){button.disabled=true;button.title="Speech recognition is not supported by this browser";status.textContent="Voice input unavailable";return;}
+  recognition=new SpeechRecognition();recognition.lang=navigator.language||"en-US";recognition.continuous=false;recognition.interimResults=true;
+  let finalText="";
+  recognition.onstart=()=>{button.classList.add("listening");button.setAttribute("aria-label","Stop speaking");status.textContent="Listening…"};
+  recognition.onresult=event=>{let interim="";for(let i=event.resultIndex;i<event.results.length;i++){const text=event.results[i][0].transcript;if(event.results[i].isFinal)finalText+=text;else interim+=text;}input.value=[finalText,interim].filter(Boolean).join(" ");input.dispatchEvent(new Event("input"));};
+  recognition.onerror=event=>{status.textContent=event.error==="not-allowed"?"Microphone permission denied":"Voice input interrupted";};
+  recognition.onend=()=>{button.classList.remove("listening");button.setAttribute("aria-label","Speak to Vishn");if(finalText.trim()){status.textContent="Speech captured · send when ready";input.focus();}else if(status.textContent==="Listening…")status.textContent="Vishn intelligence";finalText="";};
+  button.addEventListener("click",()=>{if(button.classList.contains("listening"))recognition.stop();else{finalText="";try{recognition.start();}catch{status.textContent="Voice input is already active";}}});
+}
+\nfunction statusLabel(status){return String(status||"active").replaceAll("_"," ");}
 async function refreshRuntime(){
   try{const h=await api("/api/runtime/status");$("#runtime-dot").classList.toggle("online",h.running);$("#runtime-label").textContent=h.running?"Runtime active":"Runtime unavailable";$("#runtime-detail").textContent=h.mode+" · "+h.intervalSeconds+"s cycle";$("#header-state").textContent=h.running?"Runtime active":"Unavailable";}
   catch{$("#runtime-label").textContent="Runtime unavailable";$("#runtime-detail").textContent="Backend connection failed";$("#header-state").textContent="Disconnected";}
@@ -93,4 +106,4 @@ $("#open-sidebar").addEventListener("click",()=>$("#sidebar").classList.add("ope
 document.querySelectorAll(".suggestion").forEach(b=>b.addEventListener("click",()=>submitPrompt(b.dataset.prompt)));
 $("#attach-button").addEventListener("click",()=>$("#source-dock").classList.toggle("open"));
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();newTask();}});
-refreshRecent().catch(e=>message("assistant",e.message));refreshRuntime();setInterval(()=>{refreshRuntime();refreshRecent().catch(()=>{});},15000);
+setupVoiceInput();refreshRecent().catch(e=>message("assistant",e.message));refreshRuntime();setInterval(()=>{refreshRuntime();refreshRecent().catch(()=>{});},15000);
