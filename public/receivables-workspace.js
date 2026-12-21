@@ -36,10 +36,11 @@ function currency(minor, code) {
   const digits = new Intl.NumberFormat("en", { style: "currency", currency: code }).resolvedOptions().maximumFractionDigits;
   return new Intl.NumberFormat("en", { style: "currency", currency: code }).format(minor / (10 ** digits));
 }
-function appendResult(assessment) {
+function appendResult(assessment, intelligence = null) {
   const a = assessment;
   const overdue = a.invoices.filter(item => item.status.includes("overdue"));
   const exceptions = [...a.unmatchedPayments, ...a.exceptions];
+  const priorities = (intelligence?.priorities || []).map(item => '<div class="exception"><strong>' + esc(item.title) + '</strong><p>Priority score: ' + esc(Number(item.priority_score).toFixed(3)) + ' · Evidence: ' + esc((item.evidence_refs || []).join(", ")) + '</p></div>').join("");
   const totals = Object.entries(a.totals).map(([code, value]) =>
     '<div class="metric"><strong>' + esc(currency(value.outstandingMinor, code)) + '</strong><span>' + esc(code) + ' outstanding</span></div>' +
     '<div class="metric"><strong>' + esc(currency(value.overdueMinor, code)) + '</strong><span>' + esc(code) + ' overdue</span></div>'
@@ -53,7 +54,7 @@ function appendResult(assessment) {
     a.invoices.map(item => '<tr><td>' + esc(item.invoiceId) + '</td><td>' + esc(item.customerId) + '</td><td>' + esc(currency(item.outstandingMinor, item.currency)) + '</td><td>' + esc(item.status.replaceAll("_", " ")) + '</td><td>' + esc(item.evidence.join(", ")) + '</td></tr>').join("") +
     '</tbody></table></div></section><section class="result-section"><div class="section-kicker">EXCEPTIONS</div><h3>Records requiring review</h3>' +
     (exceptions.length ? exceptions.map(item => '<div class="exception"><strong>' + esc(item.type || item.reason) + '</strong><p>' + esc(item.paymentId || item.invoiceId || "") + ' · ' + esc((item.evidence || []).join(", ")) + '</p></div>').join("") : '<p class="empty-note">No exceptions identified.</p>') +
-    '</section><p class="finding">Boundary: this assessment does not prove bank settlement, source completeness or authorise ledger changes or customer contact.</p>';
+    '</section><section class="result-section"><div class="section-kicker">VISHN INTELLIGENCE</div><h3>Prioritised review queue</h3>' + (priorities || '<p class="empty-note">No evidence-backed exception requires investigation in this assessment.</p>') + '<p class="finding">Vishn ranked investigations from supplied evidence. This is a recommendation queue; no customer contact, ledger mutation or collection action was performed.</p></section><p class="finding">Boundary: this assessment does not prove bank settlement or source completeness.</p>';
   $("#messages").append(node);
   $("#welcome").classList.add("hidden");
   $("#conversation").scrollTop = $("#conversation").scrollHeight;
@@ -71,7 +72,7 @@ $("#run-assessment").addEventListener("click", async () => {
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Assessment failed.");
-    appendResult(data.assessment);
+    appendResult(data.assessment, data.intelligence);
     $("#source-dock").classList.remove("open");
     $("#source-status").textContent = "Assessment persisted.";
   } catch (error) {

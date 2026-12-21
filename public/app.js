@@ -65,6 +65,11 @@ async function reviewWorkspace(){
 async function submitPrompt(raw){
   const prompt=raw.trim();if(!prompt||busy)return;message("user",prompt);$("#prompt").value="";$("#prompt").style.height="auto";setBusy(true);
   try{
+    if(/\b(receivable|invoice|payment reconciliation|unmatched payment)\b/i.test(prompt)){
+      $("#source-dock").classList.add("open");
+      message("assistant","I can reconcile invoice and payment records, calculate outstanding and overdue balances, isolate unmatched or inconsistent payments, and use Vishn to prioritise evidence-backed investigations. Attach both CSV files and choose an assessment date. No customer will be contacted and no ledger will be changed.");
+      return;
+    }
     if(/\b(review|summari[sz]e|status|what.*(active|blocked|happening)|operational state|activity)\b/i.test(prompt)){await reviewWorkspace();return;}
     if(!/\b(proposal|quote|estimate|client request|website|redesign|scope of work)\b/i.test(prompt)){message("assistant","The connected runtime currently executes a bounded client-proposal workflow and reviews recorded responsibilities. It does not yet execute arbitrary business operations. Describe a client proposal or ask me to review the workspace.");return;}
     const d=await api("/api/responsibilities",{method:"POST",body:JSON.stringify({title:"Client proposal · "+prompt.slice(0,54),clientName:"",clientRequest:prompt,businessProfile:{}})});
