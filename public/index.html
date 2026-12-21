@@ -6,9 +6,20 @@
   <title>Sesha — Business Operations</title><link rel="stylesheet" href="/app.css">
 </head>
 <body>
-  <header class="top"><a class="brand" href="/">SESHA</a><span class="product">BUSINESS OPERATIONS</span><span class="status"><i></i> LOCAL RUNTIME</span></header>
+  <aside class="sidebar" aria-label="Sesha workspace navigation">
+    <a class="sidebar-brand" href="/" aria-label="Sesha home"><span class="brand-mark">S</span><span class="brand-name">Sesha</span></a>
+    <p class="sidebar-label">Workspace</p>
+    <nav class="side-nav">
+      <a class="active" href="#overview"><span class="nav-glyph">⌂</span>Overview</a>
+      <a href="#responsibilities"><span class="nav-glyph">◷</span>Responsibilities</a>
+      <a href="#receivables-workbench"><span class="nav-glyph">↗</span>Receivables</a>
+      <a href="#activity"><span class="nav-glyph">≡</span>Activity</a>
+    </nav>
+    <div class="sidebar-bottom"><strong>Vishn Intelligence</strong>Shared operating intelligence · Local runtime</div>
+  </aside>
+  <header class="top"><a class="brand" href="/">Workspace</a><span class="product">BUSINESS OPERATIONS</span><span class="status"><i></i> LOCAL WORKSPACE</span></header>
   <main>
-    <section class="intro"><p class="eyebrow">VISHN / OPERATIONAL INTELLIGENCE</p><h1>Give work a responsible owner.</h1><p class="lede">Create an operational responsibility. Sesha records the objective, works from supplied evidence, produces an asset and keeps unresolved items visible.</p></section>
+    <section class="intro" id="overview"><p class="eyebrow">VISHN INTELLIGENCE / SESHA</p><h1>Work should move.<br>Responsibility should remain.</h1><p class="lede">Sesha turns business obligations into tracked work. It preserves the source, exposes what is missing, prepares deliverables and keeps execution accountable.</p></section>
     <section class="layout">
       <form id="intake" class="panel intake">
         <div class="panel-head"><div><p class="eyebrow">NEW RESPONSIBILITY</p><h2>Client proposal</h2></div><span class="step">01 / INTAKE</span></div>
@@ -20,18 +31,20 @@
         <button class="primary" type="submit">Assign responsibility <span>→</span></button>
         <p class="fine">Local development only. Do not enter confidential client data. No external messages are sent.</p>
       </form>
-      <section class="panel board">
+      <section class="panel board" id="responsibilities">
         <div class="panel-head"><div><p class="eyebrow">OPERATIONAL STATE</p><h2>Responsibilities</h2></div><button id="refresh" class="quiet">Refresh ↻</button></div>
         <div id="list" class="responsibility-list"><p class="empty">No responsibilities yet. Assign the first one.</p></div>
       </section>
     </section>
-    <section class="panel summary-panel"><div class="panel-head"><div><p class="eyebrow">LIVE REPORT</p><h2>Operational state</h2></div><span class="step">PERSISTED RECORDS</span></div><div id="operational-summary" class="summary-grid"><div><b>0</b><span>Responsibilities</span></div></div></section>\n    <section id="detail" class="panel detail hidden">
+    <section class="panel summary-panel"><div class="panel-head"><div><p class="eyebrow">LIVE REPORT</p><h2>Operational state</h2></div><span class="step">PERSISTED RECORDS</span></div><div id="operational-summary" class="summary-grid"><div><b>0</b><span>Responsibilities</span></div></div></section>
+    <section id="detail" class="panel detail hidden">
       <div class="panel-head"><div><p class="eyebrow">RESPONSIBILITY RECORD</p><h2 id="detail-title">—</h2></div><span id="detail-status" class="badge">—</span></div>
       <p id="detail-objective" class="detail-objective"></p>
       <div class="actions"><button id="advance" class="primary">Advance work →</button><button id="approve" class="secondary" disabled>Approve external delivery</button></div>
       <div id="detail-body"></div>
     </section>
-    <section class="panel summary-panel"><div class="panel-head"><div><p class="eyebrow">ACTIVITY</p><h2>Recent operational changes</h2></div><a class="quiet" href="/api/activity" target="_blank" rel="noreferrer">View event record ↗</a></div><p class="fine">The activity endpoint exposes timestamped events recorded against responsibility histories.</p></section>\n    <section class="panel summary-panel" id="receivables-workbench">
+    <section class="panel summary-panel" id="activity"><div class="panel-head"><div><p class="eyebrow">ACTIVITY</p><h2>Recent operational changes</h2></div><a class="quiet" href="/api/activity" target="_blank" rel="noreferrer">View event record ↗</a></div><p class="fine">The activity endpoint exposes timestamped events recorded against responsibility histories.</p></section>
+    <section class="panel summary-panel" id="receivables-workbench">
     <div class="panel-head"><div><p class="eyebrow">SESHA / OPERATIONS</p><h2>Receivables control</h2></div><span class="step">STAGE 1 · DEMONSTRATION</span></div>
     <p class="fine">Use synthetic or authorised data only. Amounts are integer minor units (cents, paise, etc.). Each currency is assessed separately. This demonstration does not connect to a bank or prove settlement.</p>
     <form id="receivables-assessment-form">
@@ -55,7 +68,7 @@
     </div>
   </section>
   <script type="module" src="/receivables.js"></script>
-  <footer><span>SESHA / BUSINESS OPERATIONS</span><span>Responsibility before conversation. Evidence before completion.</span></footer>
+  <footer><span>SESHA / BUSINESS OPERATIONS</span><span>Evidence before action. Verification before completion.</span></footer>
   </main>
   <script type="module" src="/app.js"></script>
 </body></html>
