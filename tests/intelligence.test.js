@@ -66,3 +66,30 @@ test("explicit Vishn execution advances Sesha internal proposal work and verifie
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test("Vishn calibrates Sesha priorities from verified historical proposal outcomes only", async () => {
+  const history = Array.from({ length: 5 }, (_, index) => ({
+    id: "history-" + index,
+    status: "completed",
+    verification: { passed: index !== 4 }
+  }));
+  const active = {
+    id: "active-1",
+    title: "Prepare a new proposal",
+    status: "active",
+    currentState: { stage: "intake" },
+    createdAt: "2026-12-21T10:00:00.000Z",
+    input: { clientRequest: "We need a website redesign for our clinic. Improve patient enquiries." },
+    events: [{ id: "event-1", at: "2026-12-21T10:00:00.000Z", type: "responsibility_created" }]
+  };
+  const store = {
+    async listResponsibilities() { return [...history, active]; }
+  };
+  const review = await reviewResponsibilities(store, { now: "2026-12-21T12:00:00.000Z" });
+  const estimate = review.decision.mathematical_assessment.ranked_options[0];
+  assert.equal(estimate.probability_basis, "historically_informed");
+  assert.equal(estimate.posterior.effective_sample_size, 5);
+  assert.equal(estimate.posterior.verified_successes, 4);
+  assert.equal(estimate.posterior.verified_failures, 1);
+});
