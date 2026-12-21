@@ -36,9 +36,9 @@
     <p class="fine">Use synthetic or authorised data only. Amounts are integer minor units (cents, paise, etc.). Each currency is assessed separately. This demonstration does not connect to a bank or prove settlement.</p>
     <form id="receivables-assessment-form">
       <label>Assessment date<input name="asOf" type="date" value="2026-12-21" required></label>
-      <label>Import invoices · CSV<input id="invoices-csv" type="file" accept=".csv,text/csv"><span class="fine">Required columns: id, customerId, amountMinor, currency, dueDate. CSV is parsed in this browser.</span></label>
+      <label>Import invoices · CSV<input id="invoices-csv" type="file" accept=".csv,text/csv"><span class="fine">Required columns: id, customerId, amountMinor, currency, dueDate. CSV is parsed in this browser. <a href="/templates/invoices.csv" download>Download invoice template</a>.</span></label>
       <label>Invoices · JSON<textarea name="invoices" rows="7" spellcheck="false" required>[{"id":"INV-1001","customerId":"CUS-01","amountMinor":125000,"currency":"USD","dueDate":"2026-12-01"},{"id":"INV-1002","customerId":"CUS-02","amountMinor":84000,"currency":"USD","dueDate":"2026-12-28"},{"id":"INV-1003","customerId":"CUS-03","amountMinor":56000,"currency":"EUR","dueDate":"2026-12-10"}]</textarea></label>
-      <label>Import payments · CSV<input id="payments-csv" type="file" accept=".csv,text/csv"><span class="fine">Required columns: id, customerId, amountMinor, currency, paidAt. Optional: invoiceId.</span></label>
+      <label>Import payments · CSV<input id="payments-csv" type="file" accept=".csv,text/csv"><span class="fine">Required columns: id, customerId, amountMinor, currency, paidAt. Optional: invoiceId. <a href="/templates/payments.csv" download>Download payment template</a>.</span></label>
       <label>Payments · JSON<textarea name="payments" rows="6" spellcheck="false" required>[{"id":"PAY-9001","invoiceId":"INV-1001","customerId":"CUS-01","amountMinor":25000,"currency":"USD","paidAt":"2026-12-12"},{"id":"PAY-9002","customerId":"CUS-03","amountMinor":10000,"currency":"EUR","paidAt":"2026-12-15"}]</textarea></label>
       <button class="primary" type="submit">Assess receivables →</button>
     </form>
