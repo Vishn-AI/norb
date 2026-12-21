@@ -230,12 +230,12 @@ test("delivery records provider acceptance and uses an idempotency key", async (
 });
 
 
-test("failed specialist work is visible and can be retried", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "sesha-retry-"));
+test("configured model credentials cannot trigger external inference", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "sesha-model-free-"));
   const originalFetch = globalThis.fetch;
-  const oldBase = process.env.NORBERT_MODEL_BASE_URL;
-  const oldKey = process.env.NORBERT_MODEL_API_KEY;
-  const oldName = process.env.NORBERT_MODEL_NAME;
+  const oldBase = process.env.SESHA_MODEL_BASE_URL;
+  const oldKey = process.env.SESHA_MODEL_API_KEY;
+  const oldName = process.env.SESHA_MODEL_NAME;
   try {
     const store = new JsonStore(directory);
     await store.init();
@@ -245,30 +245,24 @@ test("failed specialist work is visible and can be retried", async () => {
       input: { clientName: "Example", clientRequest: "We need a website redesign. It should improve customer enquiries.", businessProfile: {} }
     };
     await store.createResponsibility(responsibility);
-    process.env.NORBERT_MODEL_BASE_URL = "https://provider.example/v1";
-    process.env.NORBERT_MODEL_API_KEY = "test-key";
-    process.env.NORBERT_MODEL_NAME = "test-model";
-    globalThis.fetch = async () => new Response("provider unavailable", { status: 503 });
-    const failed = await advanceResponsibility(store, responsibility.id);
-    assert.equal(failed.stopped, "worker_failed");
-    assert.equal(failed.responsibility.status, "blocked");
-    assert.equal(failed.responsibility.operations.at(-1).state, "failed");
-    delete process.env.NORBERT_MODEL_BASE_URL;
-    delete process.env.NORBERT_MODEL_API_KEY;
-    delete process.env.NORBERT_MODEL_NAME;
-    globalThis.fetch = originalFetch;
-    const retried = await advanceResponsibility(store, responsibility.id);
-    assert.equal(retried.responsibility.currentState.stage, "proposal_prepared");
-    assert.equal(retried.responsibility.operations.at(-1).state, "succeeded");
+    process.env.SESHA_MODEL_BASE_URL = "https://provider.example/v1";
+    process.env.SESHA_MODEL_API_KEY = "test-key";
+    process.env.SESHA_MODEL_NAME = "test-model";
+    let calls = 0;
+    globalThis.fetch = async () => { calls += 1; throw new Error("External inference is disabled."); };
+    const result = await advanceResponsibility(store, responsibility.id);
+    assert.equal(calls, 0);
+    assert.equal(result.responsibility.inferenceEngine, "vishn_deterministic_requirement_engine");
+    assert.ok(result.responsibility.extraction.requirements.length > 0);
+    assert.ok(result.asset?.id);
   } finally {
     globalThis.fetch = originalFetch;
-    if (oldBase === undefined) delete process.env.NORBERT_MODEL_BASE_URL; else process.env.NORBERT_MODEL_BASE_URL = oldBase;
-    if (oldKey === undefined) delete process.env.NORBERT_MODEL_API_KEY; else process.env.NORBERT_MODEL_API_KEY = oldKey;
-    if (oldName === undefined) delete process.env.NORBERT_MODEL_NAME; else process.env.NORBERT_MODEL_NAME = oldName;
+    if (oldBase === undefined) delete process.env.SESHA_MODEL_BASE_URL; else process.env.SESHA_MODEL_BASE_URL = oldBase;
+    if (oldKey === undefined) delete process.env.SESHA_MODEL_API_KEY; else process.env.SESHA_MODEL_API_KEY = oldKey;
+    if (oldName === undefined) delete process.env.SESHA_MODEL_NAME; else process.env.SESHA_MODEL_NAME = oldName;
     await rm(directory, { recursive: true, force: true });
   }
 });
-
 
 test("proposal verifier checks provenance, structure, pricing and approval boundary", () => {
   const responsibility = createResponsibility({ title: "Proposal", objective: "Prepare proposal" });
