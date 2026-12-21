@@ -75,3 +75,16 @@ CREATE TABLE IF NOT EXISTS audit_events (
 );
 CREATE INDEX IF NOT EXISTS audit_events_recent
   ON audit_events(workspace_id, occurred_at DESC);
+
+CREATE TABLE IF NOT EXISTS evidence (
+  workspace_id TEXT NOT NULL,
+  id TEXT NOT NULL,
+  responsibility_id TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  payload TEXT NOT NULL CHECK (json_valid(payload)),
+  PRIMARY KEY (workspace_id, id),
+  FOREIGN KEY (workspace_id, responsibility_id)
+    REFERENCES responsibilities(workspace_id, id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS evidence_by_responsibility
+  ON evidence(workspace_id, responsibility_id, created_at DESC);
