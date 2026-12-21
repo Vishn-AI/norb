@@ -10,7 +10,7 @@ import { requirementsCsv, proposalHtml } from "./core/export.js";
 import { sendProposalEmail, validateEmail, proposalContentHash } from "./core/delivery.js";
 import { assessReceivables } from "./core/operations.js";
 import { optimiseReceivablesQueue } from "./core/receivables-optimiser.js";
-import { reviewResponsibilities } from "./core/intelligence.js";
+import { reviewResponsibilities, reviewReceivablesWithVishn } from "./core/intelligence.js";
 import { startAutonomousRuntime } from "./core/scheduler.js";
 
 const root = resolve(fileURLToPath(new URL("../public", import.meta.url)));
@@ -49,7 +49,8 @@ const server = createServer(async (req, res) => {
       const input = await body(req);
       const assessment = assessReceivables({ invoices: input.invoices, payments: input.payments, asOf: input.asOf });
       await store.addReceivablesAssessment(assessment);
-      return json(res, 201, { assessment });
+      const intelligence = await reviewReceivablesWithVishn(assessment);
+      return json(res, 201, { assessment, intelligence });
     }
 
     if (req.method === "GET" && url.pathname === "/api/operations/receivables/plans/latest") {
