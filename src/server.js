@@ -34,8 +34,8 @@ const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://localhost");
     if (req.method === "GET" && url.pathname === "/api/health") return json(res, 200, { ok: true, service: "sesha", persistence: "local-json", mode: "local-development", modelFree: true, intelligenceEngine: "vishn-independent-intelligence", emailDeliveryConfigured: Boolean(process.env.SESHA_EMAIL_API_KEY && process.env.SESHA_EMAIL_FROM) });
-    if (req.method === "GET" && url.pathname === "/api/intelligence/review") {
-      const review = await reviewResponsibilities(store);
+    if (req.method === "POST" && url.pathname === "/api/intelligence/review") {
+      const review = await reviewResponsibilities(store, { execute: true });
       return json(res, 200, { review });
     }
     if (req.method === "GET" && url.pathname === "/api/operations/receivables/latest") {
