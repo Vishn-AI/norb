@@ -1,3 +1,4 @@
+import "./receivables-workspace.js";
 
 const $ = selector => document.querySelector(selector);
 let selectedId = null, busy = false, refreshHandle = null;
