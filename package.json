@@ -13,6 +13,6 @@
     "check": "node --check demo/app.js && node --check public/csv.js && node --check public/receivables.js && node --check src/server.js && node --check src/core/responsibility.js && node --check src/core/proposal.js && node --check src/core/store.js && node --check src/core/controller.js && node --check src/core/inference.js && node --check src/core/export.js && node --check src/core/delivery.js && node --check src/core/verification.js && node --check src/core/planner.js && node --check src/core/worker-runtime.js && node --check src/core/operations.js && node --check src/core/receivables-optimiser.js && node --check src/core/intelligence.js"
   },
   "dependencies": {
-    "@vishn-ai/core": "github:Vishn-AI/VishnAI#f290647af2b59a1b99a795ddc8d221e63ded3b33"
+    "@vishn-ai/core": "github:Vishn-AI/VishnAI#a52c9e8c1526e6ba0cb96f5deb5df860d0af2c40"
   }
 }
