@@ -58,7 +58,7 @@ async function showActivity(){
   const d=await api("/api/activity");$("#activity-list").innerHTML=(d.activity||[]).length?d.activity.slice(0,60).map(e=>'<div class="activity-row"><strong>'+esc(e.type.replaceAll("_"," "))+'</strong><small>'+esc(e.responsibilityTitle||"Workspace")+' · '+esc(when(e.at))+'</small><p>'+esc(JSON.stringify(e.details||{}))+'</p></div>').join(""):'<p class="empty-note">No operational events have been recorded.</p>';
 }
 async function reviewWorkspace(){
-  const [s,i]=await Promise.all([api("/api/reports/summary"),api("/api/intelligence/review")]),c=s.counts;
+  const [s,i]=await Promise.all([api("/api/reports/summary"),api("/api/intelligence/review",{method:"POST",body:"{}"})]),c=s.counts;
   message("assistant","Workspace review: "+s.totalResponsibilities+" responsibilities recorded; "+c.active+" active, "+c.awaiting_approval+" awaiting approval, "+c.blocked+" blocked and "+c.completed+" completed. Vishn intelligence selected "+(i.review?.decision?.selected?.length??0)+" priority signals. Prioritisation does not itself resolve blocked work.");
   await showActivity();
 }
