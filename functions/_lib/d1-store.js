@@ -16,6 +16,24 @@ export class D1Store {
     return (result.results || []).map(row => JSON.parse(row.payload));
   }
 
+  async commitProposal({ responsibility, asset, evidence = [] }) {
+    const now = new Date().toISOString();
+    const statements = [
+      this.db.prepare(
+        "UPDATE responsibilities SET updated_at = ?, status = ?, payload = ? WHERE workspace_id = ? AND id = ?"
+      ).bind(now, responsibility.status || "active", JSON.stringify(responsibility), this.workspaceId, responsibility.id),
+      this.db.prepare(
+        "INSERT INTO assets(workspace_id,id,responsibility_id,created_at,type,payload) VALUES(?,?,?,?,?,?)"
+      ).bind(this.workspaceId, asset.id, asset.responsibilityId, asset.createdAt || now, asset.type, JSON.stringify(asset)),
+      ...evidence.filter(Boolean).map(item => this.db.prepare(
+        "INSERT INTO evidence(workspace_id,id,responsibility_id,created_at,payload) VALUES(?,?,?,?,?)"
+      ).bind(this.workspaceId, item.id, responsibility.id, item.createdAt || item.at || now, JSON.stringify(item)))
+    ];
+    const results = await this.db.batch(statements);
+    if (!results[0]?.meta?.changes) throw new Error("Responsibility not found; proposal commit was not applied.");
+    return responsibility;
+  }
+
   async listResponsibilities() { return this.#rows("responsibilities", "updated_at DESC"); }
   async getResponsibility(id) {
     const row = await this.db.prepare(
