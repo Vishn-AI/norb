@@ -9,6 +9,7 @@ import { advanceResponsibility } from "./core/controller.js";
 import { requirementsCsv, proposalHtml } from "./core/export.js";
 import { sendProposalEmail, validateEmail, proposalContentHash } from "./core/delivery.js";
 import { assessReceivables } from "./core/operations.js";
+import { optimiseReceivablesQueue } from "./core/receivables-optimiser.js";
 
 const root = resolve(fileURLToPath(new URL("../public", import.meta.url)));
 const store = new JsonStore(process.env.NORBERT_DATA_DIR || resolve(".norbert-data"));
@@ -41,6 +42,18 @@ const server = createServer(async (req, res) => {
       const assessment = assessReceivables({ invoices: input.invoices, payments: input.payments, asOf: input.asOf });
       await store.addReceivablesAssessment(assessment);
       return json(res, 201, { assessment });
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/operations/receivables/plans/latest") {
+      const plans = (await store.listReceivablesPlans()).slice(0, 1);
+      return json(res, 200, { plan: plans[0] || null });
+    }
+    if (req.method === "POST" && url.pathname === "/api/operations/receivables/prioritise") {
+      const input = await body(req);
+      const result = optimiseReceivablesQueue(input);
+      const plan = { id: randomUUID(), type: "receivables_priority_plan", createdAt: new Date().toISOString(), ...result };
+      await store.addReceivablesPlan(plan);
+      return json(res, 201, { plan });
     }
 
     if (req.method === "GET" && url.pathname === "/api/responsibilities") return json(res, 200, { responsibilities: await store.listResponsibilities() });
