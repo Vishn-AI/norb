@@ -48,9 +48,11 @@ Sesha now includes a deterministic receivables assessment endpoint:
 
 This is a bounded reconciliation control, not a bank integration: it does not establish bank settlement or source completeness. Source data must be supplied by an authorised operator or future connector.
 
-## Model inference
+## Intelligence boundary
 
-Configure `SESHA_MODEL_BASE_URL`, `SESHA_MODEL_API_KEY` and `SESHA_MODEL_NAME` to enable model-assisted extraction through an OpenAI-compatible endpoint. Without all three, Sesha uses a labelled deterministic fallback. Model requirements are accepted only when exact source quotations can be validated. Human review remains required.
+Sesha does not call chatbots, hosted language models or external inference APIs at runtime. Requirement extraction uses the deterministic Vishn-owned rules in `src/core/inference.js`. It preserves exact source quotations, labels its rule-based limits and exposes missing information rather than inventing it.
+
+The shared intelligence implementation lives in [Vishn AI core](https://github.com/Vishn-AI/VishnAI). Sesha owns its operational workflows and data; it must consume the shared intelligence rather than fork a separate reasoning engine. Deterministic extraction is a bounded capability, not a claim of general intelligence.
 
 ## Email delivery
 
