@@ -1,3 +1,4 @@
+import { parseInvoiceCsv, parsePaymentCsv } from "./csv.js";
 const $ = selector => document.querySelector(selector);
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -21,6 +22,30 @@ const money = (minor, currency) => {
   const amount = new Intl.NumberFormat("en", { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(minor / (10 ** digits));
   return `${currency} ${amount}`;
 };
+
+
+function bindCsvImport(inputSelector, textareaSelector, parser, label) {
+  $(inputSelector)?.addEventListener("change", async event => {
+    const file = event.currentTarget.files?.[0];
+    if (!file) return;
+    const output = $("#receivables-result");
+    if (file.size > 2 * 1024 * 1024) {
+      output.innerHTML = `<p class="error">${escapeHtml(label)} CSV exceeds the 2 MB limit.</p>`;
+      event.currentTarget.value = "";
+      return;
+    }
+    try {
+      const rows = parser(await file.text());
+      $(textareaSelector).value = JSON.stringify(rows, null, 2);
+      output.innerHTML = `<p>${rows.length} ${escapeHtml(label.toLowerCase())} records imported from ${escapeHtml(file.name)}. Review the parsed records, then run the assessment.</p>`;
+    } catch (error) {
+      output.innerHTML = `<p class="error">${escapeHtml(error.message)}</p>`;
+      event.currentTarget.value = "";
+    }
+  });
+}
+bindCsvImport("#invoices-csv", '#receivables-assessment-form [name="invoices"]', parseInvoiceCsv, "Invoice");
+bindCsvImport("#payments-csv", '#receivables-assessment-form [name="payments"]', parsePaymentCsv, "Payment");
 
 $("#receivables-assessment-form")?.addEventListener("submit", async event => {
   event.preventDefault();
