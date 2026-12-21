@@ -137,7 +137,7 @@ function actionQueue(a) {
     actions.push({id:"EXC-"+(item.paymentId||item.invoiceId||actions.length),kind:"exception",title:label(item.type),subtitle:item.detail,evidence:item.evidence||[],amount:null,sortGroup:0,sortDate:"",target:item});
   }
   for(const invoice of a.invoices.filter(x=>x.daysOverdue>0&&x.outstandingMinor>0)){
-    actions.push({id:"INV-"+invoice.id,kind:"invoice",title:"Review overdue balance · "+invoice.customerName,subtitle:invoice.invoiceId+" is "+invoice.daysOverdue+" days overdue. Confirm the balance and check for unrecorded remittance before contacting the customer.",evidence:invoice.evidence,amount:invoice.outstandingMinor,currency:invoice.currency,sortGroup:1,sortDate:invoice.dueDate,target:invoice});
+    actions.push({id:"INV-"+invoice.id,kind:"invoice",title:"Review overdue balance · "+invoice.customerName,subtitle:invoice.id+" is "+invoice.daysOverdue+" days overdue. Confirm the balance and check for unrecorded remittance before contacting the customer.",evidence:invoice.evidence,amount:invoice.outstandingMinor,currency:invoice.currency,sortGroup:1,sortDate:invoice.dueDate,target:invoice});
   }
   actions.sort((x,y)=>x.sortGroup-y.sortGroup||x.sortDate.localeCompare(y.sortDate)||(y.amount||0)-(x.amount||0));
   return actions;
