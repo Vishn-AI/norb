@@ -32,7 +32,7 @@ export async function reviewResponsibilities(store, options = {}) {
       fields: { responsibility_id: item.id, details: latestEvent.details || {} }
     });
     const refs = [requestRef, latestEvent ? "event:" + latestEvent.id : null].filter(Boolean);
-    if (!refs.length) continue;
+    if (!refs.some(ref => evidence.some(entry => entry.ref === ref))) continue;
     const blocked = item.status === "blocked";
     signals.push({
       id: "responsibility:" + item.id,
