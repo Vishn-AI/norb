@@ -94,3 +94,35 @@ $("#approve").addEventListener("click", async () => {
   } catch (error) { alert(error.message); }
 });
 refresh().catch(error => { $("#list").textContent = error.message; });
+
+
+
+$("#intelligence-run").addEventListener("click", async () => {
+  const button = $("#intelligence-run");
+  const output = $("#intelligence-result");
+  button.disabled = true;
+  output.innerHTML = "<p>Vishn is evaluating the persisted operating state…</p>";
+  try {
+    const response = await api("/api/intelligence/review");
+    const review = response.review;
+    const selected = review.decision.selected || [];
+    const math = review.decision.mathematical_assessment;
+    output.innerHTML = `
+      <p><b>Engine:</b> ${esc(review.engine)} · <b>Mode:</b> ${esc(review.mode)} · <b>Status:</b> ${esc(review.status.replaceAll("_", " "))}</p>
+      <p><b>Evidence:</b> ${review.world_state.evidence_count} records · <b>Signals:</b> ${review.world_state.signal_count} · <b>Candidate work:</b> ${review.decision.candidate_count}</p>
+      <h3>Prioritised work</h3>
+      <ul>${selected.map(item => `<li><b>${esc(item.title)}</b><br><small>Evidence: ${item.evidence_refs.map(esc).join(", ")}</small></li>`).join("") || "<li>No evidence-backed work requires prioritisation.</li>"}</ul>
+      <h3>Mathematical assessment</h3>
+      <p>${esc(math?.method || "No eligible candidates")} · ${esc(review.decision.portfolio.method || "no optimisation")}</p>
+      <ul>${(math?.ranked_options || []).map(item => `<li>${esc(item.id)} — expected utility ${Number(item.expected_utility).toFixed(3)}, success estimate ${(Number(item.success_probability) * 100).toFixed(1)}% (${esc(item.probability_basis)})</li>`).join("") || "<li>Insufficient evidence for a ranked assessment.</li>"}</ul>
+      <p class="fine">Reliability updates use verified outcomes only. These are bounded mathematical estimates, not general intelligence claims.</p>
+      <h3>Execution readiness</h3>
+      <ul>${review.work.map(item => `<li><b>${esc(item.title)}</b> — ${esc(item.status.replaceAll("_", " "))}${item.specialist_available ? "" : " (no registered specialist for this capability)"}</li>`).join("") || "<li>No work selected.</li>"}</ul>
+      <p class="fine">This review is a decision output, not proof of completed work. Sesha did not execute external actions.</p>
+    `;
+  } catch (error) {
+    output.innerHTML = `<p class="error">${esc(error.message)}</p>`;
+  } finally {
+    button.disabled = false;
+  }
+});
