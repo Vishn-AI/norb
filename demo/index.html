@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Sesha — evidence-led receivables operations.">
+  <meta name="theme-color" content="#f4f2ec">
+  <title>Sesha — Receivables operations</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;450;500;550;600;650;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="wordmark" href="./" aria-label="Sesha home">sesha<span>.</span></a>
+    <div class="topbar-center">BUSINESS OPERATIONS / FINANCE</div>
+    <div class="runtime"><span class="runtime-dot"></span><span>PUBLIC WORKSPACE</span></div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="eyebrow">OPERATIONAL RESPONSIBILITY / 001</div>
+      <h1>Receivables,<br><em>under control.</em></h1>
+      <p class="hero-copy">Sesha examines invoice and payment records, reconciles what can be matched, exposes what cannot, and organises the next operational work—with evidence attached to every finding.</p>
+      <div class="hero-meta"><span>NO ACCOUNT REQUIRED</span><span>NO PAYMENT REQUIRED</span><span>YOUR DATA STAYS IN THIS BROWSER</span></div>
+    </section>
+
+    <section class="workspace">
+      <aside class="control-panel">
+        <div class="section-kicker">01 / SOURCE RECORDS</div>
+        <h2>Give Sesha the records.</h2>
+        <p class="muted">Start with the sample company or import your own CSV files. Processing takes place locally in this browser.</p>
+        <button id="sample-run" class="button button-dark">Run Sesha on sample data <span>↗</span></button>
+        <div class="or-rule"><span>OR USE YOUR RECORDS</span></div>
+        <label class="file-field">
+          <span class="file-label">Invoices CSV</span>
+          <input id="invoice-file" type="file" accept=".csv,text/csv">
+          <small id="invoice-file-name">Choose a CSV file</small>
+        </label>
+        <label class="file-field">
+          <span class="file-label">Payments CSV</span>
+          <input id="payment-file" type="file" accept=".csv,text/csv">
+          <small id="payment-file-name">Choose a CSV file</small>
+        </label>
+        <label class="date-field">Assessment date<input id="as-of" type="date" value="2026-12-21"></label>
+        <button id="run-import" class="button button-outline" disabled>Assess imported records <span>→</span></button>
+        <p class="privacy-note"><span class="lock">◇</span> Files are read in your browser. They are not uploaded, transmitted or retained by Sesha.</p>
+        <div class="template-links"><a href="./templates/invoices.csv" download>Invoice CSV template ↓</a><a href="./templates/payments.csv" download>Payment CSV template ↓</a></div>
+      </aside>
+
+      <section class="results-panel" aria-live="polite">
+        <div class="results-heading">
+          <div><div class="section-kicker">02 / OPERATIONAL STATE</div><h2 id="result-title">Ready for work.</h2></div>
+          <span id="run-state" class="state-pill">AWAITING INPUT</span>
+        </div>
+        <div id="empty-state" class="empty-state">
+          <div class="empty-mark">S<span>·</span></div>
+          <h3>Nothing assumed. Everything evidenced.</h3>
+          <p>Run the sample assessment to see how Sesha identifies outstanding balances, exceptions and the next work that needs attention.</p>
+        </div>
+        <div id="results" class="hidden">
+          <div class="metrics" id="metrics"></div>
+          <div class="report-line"><span id="source-note"></span><span id="generated-at"></span></div>
+          <section class="result-section">
+            <div class="result-section-head"><div><div class="section-kicker">03 / WORK QUEUE</div><h3>What needs attention</h3></div><span id="queue-count" class="count-label"></span></div>
+            <p class="section-description">Ordered by operational urgency: unresolved data exceptions first, then overdue balances by age and amount. This is a work order, not a collection forecast.</p>
+            <div id="queue" class="queue"></div>
+          </section>
+          <section class="result-section">
+            <div class="result-section-head"><div><div class="section-kicker">04 / RECONCILIATION</div><h3>Invoice position</h3></div><button id="export-report" class="text-button">Export report ↓</button></div>
+            <div class="table-wrap"><table><thead><tr><th>Invoice / customer</th><th>Due date</th><th>Paid</th><th>Outstanding</th><th>Position</th></tr></thead><tbody id="invoice-rows"></tbody></table></div>
+          </section>
+          <section class="result-section">
+            <div class="result-section-head"><div><div class="section-kicker">05 / EXCEPTIONS</div><h3>Records requiring review</h3></div><span id="exception-count" class="count-label"></span></div>
+            <div id="exceptions" class="exceptions"></div>
+          </section>
+          <section class="result-section">
+            <div class="result-section-head"><div><div class="section-kicker">06 / CONTROL RECORD</div><h3>What Sesha did</h3></div></div>
+            <ol id="audit-trail" class="audit-trail"></ol>
+          </section>
+          <div class="closing-note"><strong>Completion boundary</strong><p>Sesha has assessed the records and prepared an evidence-linked work queue. It has not contacted customers, changed accounting records, confirmed bank settlement or marked any receivable as collected. Those actions require an authorised integration and a verified source-system result.</p></div>
+        </div>
+      </section>
+    </section>
+    <footer><span>SESHA / AN OPERATIONAL SYSTEM BY VISHN</span><span>Evidence before action. Verification before completion.</span><a href="https://github.com/Vishn-AI/sesha" target="_blank" rel="noreferrer">SOURCE ↗</a></footer>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
