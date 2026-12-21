@@ -1,6 +1,6 @@
 # Sesha Uno
 
-Sesha is Vishn's operational responsibility system. Its unit of work is a persistent responsibility, not a chat turn. The current product includes a local client-proposal workflow and tested foundations for dependency-aware planning and specialist execution.
+Sesha is Vishn's operational responsibility system. Its unit of work is a persistent responsibility, not a chat turn. The main application now uses a conversation-first workspace connected to the Node runtime. The current executable workflow is client-proposal preparation and verification.
 
 ## Run locally
 
@@ -12,7 +12,7 @@ npm run check
 npm start
 ```
 
-Open `http://127.0.0.1:4177`. Local state is stored in `.sesha-data/state.json` unless `SESHA_DATA_DIR` is set.
+Open `http://127.0.0.1:4177`. The workspace and scheduler run from the same Node process. Local state is stored in `.sesha-data/state.json` unless `SESHA_DATA_DIR` is set.
 
 ## Current product workflow
 
@@ -34,7 +34,7 @@ Open `http://127.0.0.1:4177`. Local state is stored in `.sesha-data/state.json` 
 - Each worker receives a deterministic idempotency key. Integrations must honor it to deduplicate retries after a process interruption.
 - External tasks require task-specific approval. Planning never grants authority to execute.
 
-The planner, specialist runtime and shared intelligence review are separate foundations. They are not yet connected to a general-purpose autonomous scheduler, persistent event watcher or live integration registry.
+The process-level scheduler scans persisted responsibilities and automatically advances eligible internal client-proposal work. It wakes after new intake and periodically after restart. External communications remain approval-gated. This is bounded autonomy, not a general-purpose business operator: arbitrary workflow discovery, persistent event connectors and a live integration registry are not implemented.
 
 ## Receivables operations API
 
@@ -61,8 +61,10 @@ Configure `SESHA_EMAIL_API_KEY` and `SESHA_EMAIL_FROM` to enable Resend. A user 
 ## Current limits — not production-ready
 
 - Local JSON persistence is not a distributed transactional database.
+- The scheduler runs only while the Node process is alive; this repository does not yet include a production always-on deployment or process supervisor.
 - No production identity, tenant isolation, role-based access control or security review.
-- No general-purpose autonomous scheduler, event ingestion or autonomous follow-up.
+- No general-purpose task understanding or execution beyond the registered client-proposal workflow.
+- No external event ingestion, accounting/CRM/ERP connectors or autonomous follow-up.
 - No live CRM, accounting, ERP, project-management or communication integrations.
 - Live email delivery is not configured or verified in this environment.
 - No independently validated commercial performance benchmark.
