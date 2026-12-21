@@ -1,4 +1,4 @@
-import { runIntelligenceCycle } from "@vishn-ai/core";
+import { runIntelligenceCycle, respondToUser } from "@vishn-ai/core";
 import { advanceResponsibility } from "./controller.js";
 
 /**
@@ -236,4 +236,20 @@ export async function reviewReceivablesWithVishn(assessment) {
       evidence_required: true
     }
   };
+}
+
+
+/** Answer a user from the persisted Sesha workspace using Vishn's native dialogue kernel. */
+export async function respondInWorkspace(store, message) {
+  const [responsibilities, receivablesAssessments] = await Promise.all([
+    store.listResponsibilities(),
+    store.listReceivablesAssessments()
+  ]);
+  return respondToUser({
+    message,
+    context: {
+      responsibilities: responsibilities.slice(0, 500),
+      receivablesAssessments: receivablesAssessments.slice(0, 1)
+    }
+  });
 }

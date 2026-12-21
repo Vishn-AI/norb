@@ -12,7 +12,7 @@ const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;",
 const when = value => value ? new Date(value).toLocaleString([], {dateStyle:"medium",timeStyle:"short"}) : "—";
 function message(role, content) {
   const node=document.createElement("div"); node.className="chat-message "+role;
-  node.innerHTML=role==="user"?'<div class="user-bubble">'+esc(content)+'</div>':'<div class="message-avatar">s</div><div class="message-body"><div class="assistant-label">SESHA</div><p>'+esc(content)+'</p></div>';
+  node.innerHTML=role==="user"?'<div class="user-bubble">'+esc(content)+'</div>':'<div class="message-avatar">v</div><div class="message-body"><div class="assistant-label">VISHN AI</div><p>'+esc(content)+'</p></div>';
   $("#messages").append(node); $("#welcome").classList.add("hidden"); $("#conversation").scrollTop=$("#conversation").scrollHeight;
 }
 function setBusy(value){busy=value;$("#send-button").disabled=value;$("#send-button").textContent=value?"…":"↑";}
@@ -65,13 +65,19 @@ async function reviewWorkspace(){
 async function submitPrompt(raw){
   const prompt=raw.trim();if(!prompt||busy)return;message("user",prompt);$("#prompt").value="";$("#prompt").style.height="auto";setBusy(true);
   try{
-    if(/\b(receivable|invoice|payment reconciliation|unmatched payment)\b/i.test(prompt)){
-      $("#source-dock").classList.add("open");
-      message("assistant","I can reconcile invoice and payment records, calculate outstanding and overdue balances, isolate unmatched or inconsistent payments, and use Vishn to prioritise evidence-backed investigations. Attach both CSV files and choose an assessment date. No customer will be contacted and no ledger will be changed.");
+    if(/\b(receivable|invoice|payment reconciliation|unmatched payment|overdue balance)\b/i.test(prompt)){
+      const d=await api("/api/intelligence/respond",{method:"POST",body:JSON.stringify({message:prompt})});
+      message("assistant",d.reply.answer);
+      if(d.reply.intent==="receivables_unavailable") $("#source-dock").classList.add("open");
       return;
     }
     if(/\b(review|summari[sz]e|status|what.*(active|blocked|happening)|operational state|activity)\b/i.test(prompt)){await reviewWorkspace();return;}
-    if(!/\b(proposal|quote|estimate|client request|website|redesign|scope of work)\b/i.test(prompt)){message("assistant","The connected runtime currently executes a bounded client-proposal workflow and reviews recorded responsibilities. It does not yet execute arbitrary business operations. Describe a client proposal or ask me to review the workspace.");return;}
+    const asksForProposal=/\b(prepare|create|draft|build|make|generate|write|produce|i need|we need|please)\b/i.test(prompt) && /\b(proposal|quote|estimate|client request|website|redesign|scope of work)\b/i.test(prompt);
+    if(!asksForProposal){
+      const d=await api("/api/intelligence/respond",{method:"POST",body:JSON.stringify({message:prompt})});
+      message("assistant",d.reply.answer);
+      return;
+    }
     const d=await api("/api/responsibilities",{method:"POST",body:JSON.stringify({title:"Client proposal · "+prompt.slice(0,54),clientName:"",clientRequest:prompt,businessProfile:{}})});
     selectedId=d.responsibility.id;message("assistant","Responsibility recorded. The autonomous runtime is analysing the request, preparing a working proposal and checking it against the available evidence.");await refreshRecent();await openTask(selectedId);watchTask(selectedId);
   }catch(error){message("assistant",error.message);}finally{setBusy(false);}

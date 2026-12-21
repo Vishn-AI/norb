@@ -10,7 +10,7 @@ import { requirementsCsv, proposalHtml } from "./core/export.js";
 import { sendProposalEmail, validateEmail, proposalContentHash } from "./core/delivery.js";
 import { assessReceivables } from "./core/operations.js";
 import { optimiseReceivablesQueue } from "./core/receivables-optimiser.js";
-import { reviewResponsibilities, reviewReceivablesWithVishn } from "./core/intelligence.js";
+import { reviewResponsibilities, reviewReceivablesWithVishn, respondInWorkspace } from "./core/intelligence.js";
 import { startAutonomousRuntime } from "./core/scheduler.js";
 
 const root = resolve(fileURLToPath(new URL("../public", import.meta.url)));
@@ -37,6 +37,11 @@ const server = createServer(async (req, res) => {
     const url = new URL(req.url, "http://localhost");
     if (req.method === "GET" && url.pathname === "/api/health") return json(res, 200, { ok: true, service: "sesha", persistence: "local-json", mode: "vishn_intelligence_autonomy", modelFree: true, intelligenceEngine: "vishn-independent-intelligence", emailDeliveryConfigured: Boolean(process.env.SESHA_EMAIL_API_KEY && process.env.SESHA_EMAIL_FROM) });
     if (req.method === "GET" && url.pathname === "/api/runtime/status") return json(res, 200, runtime.status());
+    if (req.method === "POST" && url.pathname === "/api/intelligence/respond") {
+      const input = await body(req);
+      const reply = await respondInWorkspace(store, input.message);
+      return json(res, 200, { reply });
+    }
     if (req.method === "POST" && url.pathname === "/api/intelligence/review") {
       const review = await reviewResponsibilities(store, { execute: true });
       return json(res, 200, { review });
