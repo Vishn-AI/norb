@@ -1,6 +1,6 @@
-# Norbert Uno
+# Sesha Uno
 
-Norbert is Vishn's operational responsibility system. Its unit of work is a persistent responsibility, not a chat turn. The current product includes a local client-proposal workflow and tested foundations for dependency-aware planning and specialist execution.
+Sesha is Vishn's operational responsibility system. Its unit of work is a persistent responsibility, not a chat turn. The current product includes a local client-proposal workflow and tested foundations for dependency-aware planning and specialist execution.
 
 ## Run locally
 
@@ -12,7 +12,7 @@ npm run check
 npm start
 ```
 
-Open `http://127.0.0.1:4177`. Local state is stored in `.norbert-data/state.json` unless `NORBERT_DATA_DIR` is set.
+Open `http://127.0.0.1:4177`. Local state is stored in `.sesha-data/state.json` unless `NORBERT_DATA_DIR` is set.
 
 ## Current product workflow
 
@@ -38,7 +38,7 @@ These primitives are not yet wired into a general-purpose autonomous scheduler o
 
 ## Receivables operations API
 
-Norbert now includes a deterministic receivables assessment endpoint:
+Sesha now includes a deterministic receivables assessment endpoint:
 
 - `POST /api/operations/receivables/assess` accepts `asOf`, `invoices` and `payments`.
 - `GET /api/operations/receivables/latest` returns the latest persisted assessment.
@@ -50,7 +50,7 @@ This is a bounded reconciliation control, not a bank integration: it does not es
 
 ## Model inference
 
-Configure `NORBERT_MODEL_BASE_URL`, `NORBERT_MODEL_API_KEY` and `NORBERT_MODEL_NAME` to enable model-assisted extraction through an OpenAI-compatible endpoint. Without all three, Norbert uses a labelled deterministic fallback. Model requirements are accepted only when exact source quotations can be validated. Human review remains required.
+Configure `NORBERT_MODEL_BASE_URL`, `NORBERT_MODEL_API_KEY` and `NORBERT_MODEL_NAME` to enable model-assisted extraction through an OpenAI-compatible endpoint. Without all three, Sesha uses a labelled deterministic fallback. Model requirements are accepted only when exact source quotations can be validated. Human review remains required.
 
 ## Email delivery
 
@@ -70,4 +70,9 @@ Do not use confidential production client data until access controls, tenant iso
 
 ## Engineering standard
 
-Norbert distinguishes proposed, prepared, approved, executed, provider-accepted and independently verified states. It preserves evidence and uncertainty. It must never convert a generated claim into a verified business outcome.
+Sesha distinguishes proposed, prepared, approved, executed, provider-accepted and independently verified states. It preserves evidence and uncertainty. It must never convert a generated claim into a verified business outcome.
+
+
+## Stage 1–2 receivables workbench
+
+The receivables demonstration and constrained prioritisation workflow are documented in [EXP-001](docs/exp-001.md) and [production readiness](docs/production-readiness.md). The browser workbench supports synthetic or authorised invoice/payment records and an operator-supplied constrained work plan. It is not a production multi-tenant service. Review the production gates before using confidential data.
