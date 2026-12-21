@@ -52,3 +52,40 @@ button{color:inherit}
 @media(max-width:760px){.task-columns{grid-template-columns:1fr}.task-heading{display:block}.status-pill{display:inline-block;margin-top:10px}.task-panel,.activity-panel{margin-bottom:20px}}
 
 .revision-form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.revision-form label{font-size:10px;color:#77766f;margin:0}.revision-form input{display:block;width:100%;margin-top:5px;padding:9px;border:1px solid #e8e7e2;border-radius:7px;font-size:11px}.revision-form button{grid-column:1/-1;justify-self:start;border:0;border-radius:7px;background:#292925;color:#fff;padding:10px 13px;font-size:10px;cursor:pointer}@media(max-width:600px){.revision-form{grid-template-columns:1fr}}
+
+/* Claude-inspired conversation surface: restrained, readable and content-led. */
+:root{--app:#faf9f6;--sidebar:#f4f3ef;--surface:#fff;--ink:#292824;--muted:#77746d;--line:#e8e5de;--accent:#c46b4d;--sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body,.main-panel{background:#faf9f6}
+.sidebar{background:#f4f3ef;border-color:#e9e6df;padding:22px 14px 15px}
+.brand{font-size:24px;letter-spacing:-1.5px;font-weight:600}
+.chat-header{height:62px;flex-basis:62px;background:#faf9f6;border-color:#eeece6;padding:0 clamp(20px,4vw,56px)}
+.header-product{font-size:14px;font-weight:600;letter-spacing:-.2px}
+.conversation{max-width:900px;padding:clamp(30px,6vh,66px) clamp(22px,5vw,64px) 30px}
+.welcome{max-width:690px;margin:clamp(70px,15vh,165px) auto 46px}
+.welcome-mark{display:none}
+.welcome h1{font-size:clamp(34px,4vw,44px);line-height:1.16;letter-spacing:-1.9px;font-weight:500;margin-bottom:18px}
+.welcome>p{font-size:15px;line-height:1.75;max-width:590px;color:#77736b}
+.suggestions{grid-template-columns:1fr 1fr;gap:10px;margin-top:34px}
+.suggestion{min-height:76px;border-radius:11px;padding:14px;background:transparent;border-color:#e8e5de}
+.suggestion strong{font-size:12px;font-weight:550}.suggestion small{font-size:10px}
+.chat-messages{max-width:690px}
+.chat-message{margin-bottom:29px;gap:13px}
+.message-avatar,.assistant-avatar{background:#eeeae2;color:#a15f48}
+.message-body{font-size:14px;line-height:1.75}
+.assistant-label{font-size:9px;letter-spacing:.09em}
+.user-bubble{background:#f0eee8;border-radius:16px 16px 4px 16px;padding:11px 15px;font-size:13px}
+.composer-wrap{width:min(760px,calc(100% - 44px));padding:12px 0 20px}
+.composer{border:1px solid #dedbd3;border-radius:17px;padding:13px 14px 10px;box-shadow:0 7px 25px #2b271d0a}
+.composer:focus-within{border-color:#c9b9a9;box-shadow:0 7px 26px #2b271d12}
+.composer textarea{font-size:14px;min-height:31px}
+.composer-hint{display:none}
+.voice-status{font-size:9px;color:#99958c;white-space:nowrap}
+.voice-button{width:30px;height:30px;border:1px solid #e5e1d9;border-radius:50%;background:#f7f5f0;color:#777168;cursor:pointer;display:grid;place-items:center;font-size:13px;flex:0 0 30px}
+.voice-button:hover{border-color:#c9b9a9;color:#a15f48}
+.voice-button.listening{background:#f4e8e2;border-color:#c46b4d;color:#a34e36;box-shadow:0 0 0 4px #c46b4d18}
+.voice-button:disabled{opacity:.4;cursor:not-allowed}
+.send-button{border-radius:50%;background:#292824;width:31px;height:31px}
+.composer-disclaimer{font-size:9px;color:#a09b91;margin-top:9px}
+.task-panel,.activity-panel{max-width:760px}
+@media(max-width:760px){.app-shell{grid-template-columns:1fr}.sidebar{position:fixed;z-index:8;inset:0 auto 0 0;width:270px;transform:translateX(-105%);transition:transform .2s ease;box-shadow:12px 0 40px #00000012}.sidebar.open{transform:translateX(0)}.open-sidebar{display:grid}.close-sidebar{display:grid}.chat-header{padding:0 14px}.conversation{padding:30px 19px 20px}.welcome{margin:clamp(65px,12vh,110px) auto 30px}.welcome h1{font-size:35px}.suggestions{grid-template-columns:1fr}.composer-wrap{width:calc(100% - 24px)}.voice-status{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
