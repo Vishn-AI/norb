@@ -32,7 +32,7 @@ function safeId(value) { return typeof value === "string" && /^[a-f0-9-]{36}$/i.
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://localhost");
-    if (req.method === "GET" && url.pathname === "/api/health") return json(res, 200, { ok: true, service: "norbert-uno", persistence: "local-json", mode: "local-development", modelProviderConfigured: Boolean(process.env.SESHA_MODEL_BASE_URL && process.env.SESHA_MODEL_API_KEY && process.env.SESHA_MODEL_NAME), emailDeliveryConfigured: Boolean(process.env.SESHA_EMAIL_API_KEY && process.env.SESHA_EMAIL_FROM) });
+    if (req.method === "GET" && url.pathname === "/api/health") return json(res, 200, { ok: true, service: "sesha", persistence: "local-json", mode: "local-development", modelProviderConfigured: Boolean(process.env.SESHA_MODEL_BASE_URL && process.env.SESHA_MODEL_API_KEY && process.env.SESHA_MODEL_NAME), emailDeliveryConfigured: Boolean(process.env.SESHA_EMAIL_API_KEY && process.env.SESHA_EMAIL_FROM) });
     if (req.method === "GET" && url.pathname === "/api/operations/receivables/latest") {
       const assessments = (await store.listReceivablesAssessments()).slice(0, 1);
       return json(res, 200, { assessment: assessments[0] || null });
