@@ -1,0 +1,2 @@
+id,invoiceId,customerId,amountMinor,currency,paidAt
+PAY-3001,INV-2001,CUS-001,500000,INR,2026-12-12
