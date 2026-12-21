@@ -1,4 +1,4 @@
-# Sesha
+# Sesha Uno
 
 Sesha is Vishn's operational responsibility system. Its unit of work is a persistent responsibility, not a chat turn. The current product includes a local client-proposal workflow and tested foundations for dependency-aware planning and specialist execution.
 
@@ -34,7 +34,7 @@ Open `http://127.0.0.1:4177`. Local state is stored in `.sesha-data/state.json` 
 - Each worker receives a deterministic idempotency key. Integrations must honor it to deduplicate retries after a process interruption.
 - External tasks require task-specific approval. Planning never grants authority to execute.
 
-These primitives are not yet wired into a general-purpose autonomous scheduler or a live integration registry. The receivables control is available in the web interface and persists each submitted assessment.
+These primitives are not yet wired into a general-purpose autonomous scheduler or a live integration registry.
 
 ## Receivables operations API
 
@@ -71,3 +71,8 @@ Do not use confidential production client data until access controls, tenant iso
 ## Engineering standard
 
 Sesha distinguishes proposed, prepared, approved, executed, provider-accepted and independently verified states. It preserves evidence and uncertainty. It must never convert a generated claim into a verified business outcome.
+
+
+## Stage 1–2 receivables workbench
+
+The receivables demonstration and constrained prioritisation workflow are documented in [EXP-001](docs/exp-001.md) and [production readiness](docs/production-readiness.md). The browser workbench supports synthetic or authorised invoice/payment records and an operator-supplied constrained work plan. It is not a production multi-tenant service. Review the production gates before using confidential data.
