@@ -58,7 +58,7 @@ function parseCsv(text) {
   }
   if(quoted) throw new Error("CSV contains an unclosed quoted field.");
   row.push(field.trim());if(row.some(Boolean))rows.push(row);
-  if(rows.length<2) throw new Error("CSV must contain a header and at least one data row.");
+  if(rows.length<1) throw new Error("CSV must contain a header row.");
   const headers=rows[0].map(x=>x.replace(/^\uFEFF/,"").trim());
   if(new Set(headers).size!==headers.length) throw new Error("CSV contains duplicate column names.");
   return rows.slice(1).map((values,index)=>{
