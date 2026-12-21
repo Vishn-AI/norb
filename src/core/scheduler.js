@@ -8,7 +8,8 @@ import { reviewResponsibilities } from "./intelligence.js";
 export function startAutonomousRuntime(store, options = {}) {
   const intervalMs = Math.max(5000, Number(options.intervalMs) || 15000);
   let running = true;
-  let cyclePromise = null;\n  let rerunRequested = false;
+  let cyclePromise = null;
+  let rerunRequested = false;
   let lastCycleAt = null;
   let lastError = null;
   let cycles = 0;
