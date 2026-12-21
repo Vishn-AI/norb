@@ -11,5 +11,8 @@
     "dev": "node --watch src/server.js",
     "test": "node --test",
     "check": "node --check demo/app.js && node --check public/csv.js && node --check public/receivables.js && node --check src/server.js && node --check src/core/responsibility.js && node --check src/core/proposal.js && node --check src/core/store.js && node --check src/core/controller.js && node --check src/core/inference.js && node --check src/core/export.js && node --check src/core/delivery.js && node --check src/core/verification.js && node --check src/core/planner.js && node --check src/core/worker-runtime.js && node --check src/core/operations.js && node --check src/core/receivables-optimiser.js"
+  },
+  "dependencies": {
+    "@vishn-ai/core": "github:Vishn-AI/VishnAI#b2f52876539cd051e589398cc711252ec0e3b48c"
   }
 }
