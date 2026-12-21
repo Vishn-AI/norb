@@ -9,6 +9,7 @@ import { advanceResponsibility } from "./core/controller.js";
 import { requirementsCsv, proposalHtml } from "./core/export.js";
 import { sendProposalEmail, validateEmail, proposalContentHash } from "./core/delivery.js";
 import { assessReceivables } from "./core/operations.js";
+import { optimiseReceivablesQueue } from "./core/receivables-optimiser.js";
 
 const root = resolve(fileURLToPath(new URL("../public", import.meta.url)));
 const store = new JsonStore(process.env.SESHA_DATA_DIR || resolve(".sesha-data"));
@@ -31,7 +32,7 @@ function safeId(value) { return typeof value === "string" && /^[a-f0-9-]{36}$/i.
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://localhost");
-    if (req.method === "GET" && url.pathname === "/api/health") return json(res, 200, { ok: true, service: "sesha-uno", persistence: "local-json", mode: "local-development", modelProviderConfigured: Boolean(process.env.SESHA_MODEL_BASE_URL && process.env.SESHA_MODEL_API_KEY && process.env.SESHA_MODEL_NAME), emailDeliveryConfigured: Boolean(process.env.SESHA_EMAIL_API_KEY && process.env.SESHA_EMAIL_FROM) });
+    if (req.method === "GET" && url.pathname === "/api/health") return json(res, 200, { ok: true, service: "norbert-uno", persistence: "local-json", mode: "local-development", modelProviderConfigured: Boolean(process.env.SESHA_MODEL_BASE_URL && process.env.SESHA_MODEL_API_KEY && process.env.SESHA_MODEL_NAME), emailDeliveryConfigured: Boolean(process.env.SESHA_EMAIL_API_KEY && process.env.SESHA_EMAIL_FROM) });
     if (req.method === "GET" && url.pathname === "/api/operations/receivables/latest") {
       const assessments = (await store.listReceivablesAssessments()).slice(0, 1);
       return json(res, 200, { assessment: assessments[0] || null });
@@ -41,6 +42,18 @@ const server = createServer(async (req, res) => {
       const assessment = assessReceivables({ invoices: input.invoices, payments: input.payments, asOf: input.asOf });
       await store.addReceivablesAssessment(assessment);
       return json(res, 201, { assessment });
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/operations/receivables/plans/latest") {
+      const plans = (await store.listReceivablesPlans()).slice(0, 1);
+      return json(res, 200, { plan: plans[0] || null });
+    }
+    if (req.method === "POST" && url.pathname === "/api/operations/receivables/prioritise") {
+      const input = await body(req);
+      const result = optimiseReceivablesQueue(input);
+      const plan = { id: randomUUID(), type: "receivables_priority_plan", createdAt: new Date().toISOString(), ...result };
+      await store.addReceivablesPlan(plan);
+      return json(res, 201, { plan });
     }
 
     if (req.method === "GET" && url.pathname === "/api/responsibilities") return json(res, 200, { responsibilities: await store.listResponsibilities() });
@@ -73,12 +86,12 @@ const server = createServer(async (req, res) => {
       if (!responsibility) return json(res, 404, { error: "Responsibility not found." });
       if (exportMatch[2] === "requirements.csv") {
         const csv = requirementsCsv(responsibility);
-        res.writeHead(200, { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="sesha-requirements.csv"', "cache-control": "no-store" });
+        res.writeHead(200, { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="norbert-requirements.csv"', "cache-control": "no-store" });
         return res.end(csv);
       }
       const asset = (await store.listAssets()).find(item => item.responsibilityId === responsibility.id && item.type === "proposal_draft");
       if (!asset) return json(res, 404, { error: "Proposal asset not found." });
-      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "content-disposition": 'attachment; filename="sesha-proposal.html"', "cache-control": "no-store" });
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "content-disposition": 'attachment; filename="norbert-proposal.html"', "cache-control": "no-store" });
       return res.end(proposalHtml(asset));
     }
 
@@ -157,7 +170,7 @@ const server = createServer(async (req, res) => {
         asset, recipient: approval.recipient,
         apiKey: process.env.SESHA_EMAIL_API_KEY,
         from: process.env.SESHA_EMAIL_FROM,
-        idempotencyKey: "sesha-" + responsibility.id + "-" + asset.id
+        idempotencyKey: "norbert-" + responsibility.id + "-" + asset.id
       });
       const next = appendEvent({ ...responsibility, delivery, currentState: { ...responsibility.currentState, stage: "provider_accepted" } }, "delivery_provider_accepted", { provider: delivery.provider, providerMessageId: delivery.providerMessageId, recipient: delivery.recipient });
       const updated = { ...next, status: "blocked" };
