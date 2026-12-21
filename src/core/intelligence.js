@@ -11,6 +11,15 @@ export async function reviewResponsibilities(store, options = {}) {
   const evidence = [];
   const signals = [];
   const actionable = new Set();
+  const outcomeHistory = items
+    .filter(item => item.verification && typeof item.verification.passed === "boolean")
+    .map(item => ({
+      action_type: "signal.investigate",
+      verified: true,
+      success: item.verification.passed,
+      weight: 1,
+      outcome_ref: "responsibility:" + item.id + ":verification"
+    }));
 
   for (const item of items) {
     if (["completed", "failed", "cancelled"].includes(item.status)) continue;
@@ -86,6 +95,7 @@ export async function reviewResponsibilities(store, options = {}) {
     now: options.now || new Date(),
     evidence,
     signals,
+    outcome_history: outcomeHistory,
     execute: options.execute === true,
     policy: { max_actions: 10, resource_budget: 10 }
   }, { specialists: options.execute === true ? [specialist] : [] });
