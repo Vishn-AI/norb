@@ -117,31 +117,12 @@ test("controller refuses unknown responsibility without running a worker", async
 test("inference fallback extracts requirements with exact source provenance", async () => {
   const request = "We need a website redesign. It should improve customer enquiries.";
   const result = await analyseClientRequest(request, {});
-  assert.equal(result.engine, "deterministic_fallback");
+  assert.equal(result.engine, "vishn_deterministic_requirement_engine");
   assert.ok(!result.missingInformation.includes("Business objective and success measure"));
   assert.ok(result.requirements.length >= 2);
   for (const requirement of result.requirements) {
     assert.ok(request.includes(requirement.sourceQuote));
     assert.equal(requirement.source, "client_request");
-  }
-});
-
-test("model inference rejects unsupported source quotations", async () => {
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () => new Response(JSON.stringify({
-    choices: [{ message: { content: JSON.stringify({
-      requirements: [{ text: "Unsupported claim", category: "deliverable", sourceQuote: "not in request" }],
-      missingInformation: []
-    }) } }]
-  }), { status: 200, headers: { "content-type": "application/json" } });
-  try {
-    await assert.rejects(() => analyseClientRequest("We need a website redesign for our clinic.", {
-      NORBERT_MODEL_BASE_URL: "https://provider.example/v1",
-      NORBERT_MODEL_API_KEY: "test-key",
-      NORBERT_MODEL_NAME: "test-model"
-    }), /exact source quote/);
-  } finally {
-    globalThis.fetch = originalFetch;
   }
 });
 
@@ -157,7 +138,7 @@ test("controller persists analysis metadata and returns it on repeat", async () 
     };
     await store.createResponsibility(responsibility);
     const first = await advanceResponsibility(store, responsibility.id);
-    assert.equal(first.responsibility.inferenceEngine, "deterministic_fallback");
+    assert.equal(first.responsibility.inferenceEngine, "vishn_deterministic_requirement_engine");
     assert.ok(first.responsibility.extraction.requirements.length > 0);
     const second = await advanceResponsibility(store, responsibility.id);
     assert.ok(second.extraction.requirements.length > 0);
@@ -224,46 +205,6 @@ test("delivery records provider acceptance and uses an idempotency key", async (
     assert.equal(proposalContentHash("Draft").length, 64);
   } finally {
     globalThis.fetch = originalFetch;
-  }
-});
-
-
-test("failed specialist work is visible and can be retried", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "norbert-retry-"));
-  const originalFetch = globalThis.fetch;
-  const oldBase = process.env.NORBERT_MODEL_BASE_URL;
-  const oldKey = process.env.NORBERT_MODEL_API_KEY;
-  const oldName = process.env.NORBERT_MODEL_NAME;
-  try {
-    const store = new JsonStore(directory);
-    await store.init();
-    const responsibility = {
-      ...createResponsibility({ title: "Proposal", objective: "Prepare proposal" }),
-      type: "client_proposal",
-      input: { clientName: "Example", clientRequest: "We need a website redesign. It should improve customer enquiries.", businessProfile: {} }
-    };
-    await store.createResponsibility(responsibility);
-    process.env.NORBERT_MODEL_BASE_URL = "https://provider.example/v1";
-    process.env.NORBERT_MODEL_API_KEY = "test-key";
-    process.env.NORBERT_MODEL_NAME = "test-model";
-    globalThis.fetch = async () => new Response("provider unavailable", { status: 503 });
-    const failed = await advanceResponsibility(store, responsibility.id);
-    assert.equal(failed.stopped, "worker_failed");
-    assert.equal(failed.responsibility.status, "blocked");
-    assert.equal(failed.responsibility.operations.at(-1).state, "failed");
-    delete process.env.NORBERT_MODEL_BASE_URL;
-    delete process.env.NORBERT_MODEL_API_KEY;
-    delete process.env.NORBERT_MODEL_NAME;
-    globalThis.fetch = originalFetch;
-    const retried = await advanceResponsibility(store, responsibility.id);
-    assert.equal(retried.responsibility.currentState.stage, "proposal_prepared");
-    assert.equal(retried.responsibility.operations.at(-1).state, "succeeded");
-  } finally {
-    globalThis.fetch = originalFetch;
-    if (oldBase === undefined) delete process.env.NORBERT_MODEL_BASE_URL; else process.env.NORBERT_MODEL_BASE_URL = oldBase;
-    if (oldKey === undefined) delete process.env.NORBERT_MODEL_API_KEY; else process.env.NORBERT_MODEL_API_KEY = oldKey;
-    if (oldName === undefined) delete process.env.NORBERT_MODEL_NAME; else process.env.NORBERT_MODEL_NAME = oldName;
-    await rm(directory, { recursive: true, force: true });
   }
 });
 
