@@ -48,3 +48,20 @@ test("Sesha dialogue acknowledges questions outside the implemented capability b
   assert.equal(reply.confidence, "limited");
   assert.match(reply.answer, /will not invent an answer/);
 });
+
+
+test("Sesha dialogue returns blocked responsibilities and does not execute work", async () => {
+  let listCalls = 0;
+  const store = {
+    async listResponsibilities() {
+      listCalls += 1;
+      return [{ id: "r-3", title: "Reconcile month-end", status: "blocked", currentState: { blocker: "Source statement missing." }, operations: [], events: [] }];
+    },
+    async listReceivablesAssessments() { return []; }
+  };
+  const reply = await respondInWorkspace(store, "What is blocked?");
+  assert.equal(reply.intent, "responsibility_list");
+  assert.match(reply.answer, /Reconcile month-end/);
+  assert.match(reply.answer, /Source statement missing/);
+  assert.equal(listCalls, 1);
+});
