@@ -12,6 +12,7 @@
     <nav class="side-nav">
       <a class="active" href="#overview"><span class="nav-glyph">⌂</span>Overview</a>
       <a href="#responsibilities"><span class="nav-glyph">◷</span>Responsibilities</a>
+      <a href="#intelligence"><span class="nav-glyph">✳</span>Intelligence</a>
       <a href="#receivables-workbench"><span class="nav-glyph">↗</span>Receivables</a>
       <a href="#activity"><span class="nav-glyph">≡</span>Activity</a>
     </nav>
@@ -37,6 +38,12 @@
       </section>
     </section>
     <section class="panel summary-panel"><div class="panel-head"><div><p class="eyebrow">LIVE REPORT</p><h2>Operational state</h2></div><span class="step">PERSISTED RECORDS</span></div><div id="operational-summary" class="summary-grid"><div><b>0</b><span>Responsibilities</span></div></div></section>
+    <section class="panel summary-panel" id="intelligence">
+      <div class="panel-head"><div><p class="eyebrow">VISHN / SHARED INTELLIGENCE</p><h2>Operating review</h2></div><span class="step">MODEL-FREE RUNTIME</span></div>
+      <p class="fine">Vishn evaluates the current responsibility state, selects evidence-backed priorities and reports where specialist execution is available. No chatbot or external language model is used.</p>
+      <button id="intelligence-run" class="secondary" type="button">Run operating review →</button>
+      <div id="intelligence-result" class="result-block" aria-live="polite"><p class="empty">No review has been run in this session.</p></div>
+    </section>
     <section id="detail" class="panel detail hidden">
       <div class="panel-head"><div><p class="eyebrow">RESPONSIBILITY RECORD</p><h2 id="detail-title">—</h2></div><span id="detail-status" class="badge">—</span></div>
       <p id="detail-objective" class="detail-objective"></p>
