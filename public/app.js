@@ -27,7 +27,7 @@ function setupVoiceInput(){
   recognition.onstart=()=>{button.classList.add("listening");button.setAttribute("aria-label","Stop speaking");status.textContent="Listening…"};
   recognition.onresult=event=>{let interim="";for(let i=event.resultIndex;i<event.results.length;i++){const text=event.results[i][0].transcript;if(event.results[i].isFinal)finalText+=text;else interim+=text;}input.value=[finalText,interim].filter(Boolean).join(" ");input.dispatchEvent(new Event("input"));};
   recognition.onerror=event=>{status.textContent=event.error==="not-allowed"?"Microphone permission denied":"Voice input interrupted";};
-  recognition.onend=()=>{button.classList.remove("listening");button.setAttribute("aria-label","Speak to Vishn");if(finalText.trim()){status.textContent="Speech captured · send when ready";input.focus();}else if(status.textContent==="Listening…")status.textContent="Vishn intelligence";finalText="";};
+  recognition.onend=()=>{button.classList.remove("listening");button.setAttribute("aria-label","Speak to Vishn");if(finalText.trim()){const spoken=finalText.trim();status.textContent="Sending to Vishn…";submitPrompt(spoken).finally(()=>{status.textContent="Vishn intelligence";});}else if(status.textContent==="Listening…")status.textContent="Vishn intelligence";finalText="";};
   button.addEventListener("click",()=>{if(button.classList.contains("listening"))recognition.stop();else{finalText="";try{recognition.start();}catch{status.textContent="Voice input is already active";}}});
 }
 \nfunction statusLabel(status){return String(status||"active").replaceAll("_"," ");}
