@@ -8,7 +8,8 @@ test("Sesha delegates workspace review to model-free Vishn intelligence", async 
       return [{
         id: "r-1",
         title: "Prepare client proposal",
-        status: "blocked",
+        status: "active",
+        currentState: { stage: "intake" },
         createdAt: "2026-12-20T09:00:00.000Z",
         input: { clientRequest: "Prepare a proposal for a website redesign with an agreed delivery schedule." },
         events: [{
