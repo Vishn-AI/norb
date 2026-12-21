@@ -86,12 +86,12 @@ const server = createServer(async (req, res) => {
       if (!responsibility) return json(res, 404, { error: "Responsibility not found." });
       if (exportMatch[2] === "requirements.csv") {
         const csv = requirementsCsv(responsibility);
-        res.writeHead(200, { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="norbert-requirements.csv"', "cache-control": "no-store" });
+        res.writeHead(200, { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="sesha-requirements.csv"', "cache-control": "no-store" });
         return res.end(csv);
       }
       const asset = (await store.listAssets()).find(item => item.responsibilityId === responsibility.id && item.type === "proposal_draft");
       if (!asset) return json(res, 404, { error: "Proposal asset not found." });
-      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "content-disposition": 'attachment; filename="norbert-proposal.html"', "cache-control": "no-store" });
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "content-disposition": 'attachment; filename="sesha-proposal.html"', "cache-control": "no-store" });
       return res.end(proposalHtml(asset));
     }
 
@@ -170,7 +170,7 @@ const server = createServer(async (req, res) => {
         asset, recipient: approval.recipient,
         apiKey: process.env.SESHA_EMAIL_API_KEY,
         from: process.env.SESHA_EMAIL_FROM,
-        idempotencyKey: "norbert-" + responsibility.id + "-" + asset.id
+        idempotencyKey: "sesha-" + responsibility.id + "-" + asset.id
       });
       const next = appendEvent({ ...responsibility, delivery, currentState: { ...responsibility.currentState, stage: "provider_accepted" } }, "delivery_provider_accepted", { provider: delivery.provider, providerMessageId: delivery.providerMessageId, recipient: delivery.recipient });
       const updated = { ...next, status: "blocked" };
@@ -212,7 +212,7 @@ server.requestTimeout = 30_000;
 server.headersTimeout = 35_000;
 server.keepAliveTimeout = 5_000;
 server.listen(port, host, () => {
-  console.log(`Sesha Uno listening at http://${host}:${port}`);
+  console.log(`Sesha listening at http://${host}:${port}`);
 });
 
 for (const signal of ["SIGINT", "SIGTERM"]) {
