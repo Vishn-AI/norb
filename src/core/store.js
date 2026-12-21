@@ -43,6 +43,18 @@ export class JsonStore {
     return run;
   }
 
+  async commitProposal({ responsibility, asset, evidence = [] }) {
+    return this.transaction(state => {
+      const index = state.responsibilities.findIndex(item => item.id === responsibility.id);
+      if (index < 0) throw new Error("Responsibility disappeared during worker execution.");
+      state.responsibilities[index] = responsibility;
+      state.assets.unshift(asset);
+      state.evidence ??= [];
+      state.evidence.push(...evidence.filter(Boolean));
+      return responsibility;
+    });
+  }
+
   async listResponsibilities() {
     const state = await this.#read();
     return state.responsibilities;
