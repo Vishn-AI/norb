@@ -15,6 +15,7 @@ function message(role, content) {
   node.innerHTML=role==="user"?'<div class="user-bubble">'+esc(content)+'</div>':'<div class="message-avatar">v</div><div class="message-body"><div class="assistant-label">VISHN AI</div><p>'+esc(content)+'</p></div>';
   $("#messages").append(node); $("#welcome").classList.add("hidden"); $("#conversation").scrollTop=$("#conversation").scrollHeight;
 }
+function showVishnReply(reply){const parts=[reply.answer];if(reply.suggested_next_step)parts.push("Next step: "+reply.suggested_next_step);if(reply.evidence?.length)parts.push("Evidence: "+reply.evidence.map(item=>item.ref).join(", "));if(reply.limitations?.length)parts.push("Limits: "+reply.limitations.join("; "));message("assistant",parts.join("\n\n"));}
 function setBusy(value){busy=value;$("#send-button").disabled=value;$("#send-button").textContent=value?"…":"↑";}
 function statusLabel(status){return String(status||"active").replaceAll("_"," ");}
 async function refreshRuntime(){
@@ -65,17 +66,17 @@ async function reviewWorkspace(){
 async function submitPrompt(raw){
   const prompt=raw.trim();if(!prompt||busy)return;message("user",prompt);$("#prompt").value="";$("#prompt").style.height="auto";setBusy(true);
   try{
-    if(/\b(receivable|invoice|payment reconciliation|unmatched payment|overdue balance)\b/i.test(prompt)){
+    if(/\b(receivable|invoice|payment reconciliation|unmatched payment|overdue balance|outstanding balance|accounts receivable)\b/i.test(prompt)){
       const d=await api("/api/intelligence/respond",{method:"POST",body:JSON.stringify({message:prompt})});
-      message("assistant",d.reply.answer);
+      showVishnReply(d.reply);
       if(d.reply.intent==="receivables_unavailable") $("#source-dock").classList.add("open");
       return;
     }
-    if(/\b(review|summari[sz]e|status|what.*(active|blocked|happening)|operational state|activity)\b/i.test(prompt)){await reviewWorkspace();return;}
+    if(/\b(review (?:the )?(?:workspace|operations|responsibilities)|run (?:an )?operational review|identify .*blocked)\b/i.test(prompt)){await reviewWorkspace();return;}
     const asksForProposal=/\b(prepare|create|draft|build|make|generate|write|produce|i need|we need|please)\b/i.test(prompt) && /\b(proposal|quote|estimate|client request|website|redesign|scope of work)\b/i.test(prompt);
     if(!asksForProposal){
       const d=await api("/api/intelligence/respond",{method:"POST",body:JSON.stringify({message:prompt})});
-      message("assistant",d.reply.answer);
+      showVishnReply(d.reply);
       return;
     }
     const d=await api("/api/responsibilities",{method:"POST",body:JSON.stringify({title:"Client proposal · "+prompt.slice(0,54),clientName:"",clientRequest:prompt,businessProfile:{}})});

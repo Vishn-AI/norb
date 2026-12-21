@@ -51,7 +51,7 @@ This is a bounded reconciliation control, not a bank integration: it does not es
 
 ## User dialogue
 
-`POST /api/intelligence/respond` accepts `{ "message": "..." }` and returns a response from Vishn's native dialogue kernel. The assistant identity shown in the Sesha interface is Vishn AI. Supported questions are answered from persisted responsibility records and the latest receivables assessment, with evidence references and explicit limitations. Unsupported general-knowledge questions receive an honest capability-boundary response; no external model is silently substituted.
+`POST /api/intelligence/respond` accepts `{ "message": "..." }` and returns a response from Vishn's native dialogue kernel. The assistant identity shown in the Sesha interface is Vishn AI. Supported questions are answered from persisted responsibility records and the latest receivables assessment, including blocked work, recent activity, invoice details, overdue balances and unmatched payments. Replies include evidence references, suggested next steps and explicit limitations. Unsupported general-knowledge questions receive an honest capability-boundary response; no external model is silently substituted.
 
 ## Independent intelligence
 
