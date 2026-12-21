@@ -120,14 +120,22 @@ async function advanceOnce(store, responsibilityId, options = {}) {
         inferenceEngine: analysis.engine,
         currentState: { ...verifiedResponsibility.currentState, stage: verification.passed ? "proposal_prepared" : "verification_failed" }
       };
-      await store.transaction(state => {
-        const index = state.responsibilities.findIndex(item => item.id === responsibilityId);
-        if (index < 0) throw new Error("Responsibility disappeared during worker execution.");
-        state.responsibilities[index] = withOperation;
-        state.assets.unshift(result.asset);
-        state.evidence ??= [];
-        state.evidence.push(result.evidence, result.businessEvidence);
-      });
+      if (typeof store.commitProposal === "function") {
+        await store.commitProposal({
+          responsibility: withOperation,
+          asset: result.asset,
+          evidence: [result.evidence, result.businessEvidence]
+        });
+      } else {
+        await store.transaction(state => {
+          const index = state.responsibilities.findIndex(item => item.id === responsibilityId);
+          if (index < 0) throw new Error("Responsibility disappeared during worker execution.");
+          state.responsibilities[index] = withOperation;
+          state.assets.unshift(result.asset);
+          state.evidence ??= [];
+          state.evidence.push(result.evidence, result.businessEvidence);
+        });
+      }
       operations.push(...completedOperations);
       generatedAsset = result.asset;
       extraction = result.extraction;
