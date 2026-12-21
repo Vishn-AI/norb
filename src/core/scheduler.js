@@ -8,7 +8,7 @@ import { reviewResponsibilities } from "./intelligence.js";
 export function startAutonomousRuntime(store, options = {}) {
   const intervalMs = Math.max(5000, Number(options.intervalMs) || 15000);
   let running = true;
-  let cyclePromise = null;
+  let cyclePromise = null;\n  let rerunRequested = false;
   let lastCycleAt = null;
   let lastError = null;
   let cycles = 0;
@@ -16,7 +16,7 @@ export function startAutonomousRuntime(store, options = {}) {
 
   async function cycle() {
     if (!running) return;
-    if (cyclePromise) return cyclePromise;
+    if (cyclePromise) { rerunRequested = true; return cyclePromise; }
     cyclePromise = (async () => {
       lastCycleAt = new Date().toISOString();
       lastError = null;
@@ -37,7 +37,7 @@ export function startAutonomousRuntime(store, options = {}) {
         lastError = String(error.message || error);
       }
     })();
-    try { await cyclePromise; } finally { cyclePromise = null; }
+    try { await cyclePromise; } finally { cyclePromise = null; if (rerunRequested && running) { rerunRequested = false; void cycle(); } }
   }
 
   const timer = setInterval(() => { void cycle(); }, intervalMs);
