@@ -100,3 +100,140 @@ export async function reviewResponsibilities(store, options = {}) {
     policy: { max_actions: 10, resource_budget: 10 }
   }, { specialists: options.execute === true ? [specialist] : [] });
 }
+
+
+/**
+ * Turn a persisted receivables assessment into an evidence-grounded review queue
+ * using the shared Vishn decision engine. This ranks investigations; it does not
+ * contact customers, alter ledgers, or claim that money has been collected.
+ */
+export async function reviewReceivablesWithVishn(assessment) {
+  if (!assessment || assessment.type !== "receivables_assessment" || !Array.isArray(assessment.invoices)) {
+    throw new Error("A valid receivables assessment is required.");
+  }
+
+  const evidence = [];
+  const signals = [];
+  const maxOutstandingByCurrency = new Map();
+  for (const invoice of assessment.invoices) {
+    const current = maxOutstandingByCurrency.get(invoice.currency) || 0;
+    maxOutstandingByCurrency.set(invoice.currency, Math.max(current, Number(invoice.outstandingMinor) || 0));
+  }
+
+  for (const invoice of assessment.invoices) {
+    const ref = "invoice:" + String(invoice.invoiceId);
+    evidence.push({
+      ref,
+      source: "sesha_receivables_assessment",
+      observed_at: assessment.generatedAt || null,
+      value: {
+        invoice_id: invoice.invoiceId,
+        customer_id: invoice.customerId,
+        currency: invoice.currency,
+        outstanding_minor: invoice.outstandingMinor,
+        due_date: invoice.dueDate,
+        status: invoice.status
+      }
+    });
+    if (invoice.status === "overdue" || invoice.status === "partially_paid_overdue") {
+      const maximum = maxOutstandingByCurrency.get(invoice.currency) || 1;
+      const relativeBalance = Math.max(0, Math.min(1, Number(invoice.outstandingMinor || 0) / maximum));
+      signals.push({
+        id: "overdue:" + String(invoice.invoiceId),
+        title: "Investigate overdue invoice " + String(invoice.invoiceId),
+        kind: "receivables_overdue",
+        severity: 0.55 + relativeBalance * 0.45,
+        confidence: 0.98,
+        effort: 1,
+        evidence_refs: [ref]
+      });
+    } else if (invoice.status === "overpaid") {
+      signals.push({
+        id: "overpayment:" + String(invoice.invoiceId),
+        title: "Review overpayment on invoice " + String(invoice.invoiceId),
+        kind: "receivables_exception",
+        severity: 0.9,
+        confidence: 0.99,
+        effort: 1,
+        evidence_refs: [ref]
+      });
+    }
+  }
+
+  for (const payment of assessment.unmatchedPayments || []) {
+    const paymentId = String(payment.paymentId || "unknown");
+    const ref = "payment:" + paymentId;
+    evidence.push({
+      ref,
+      source: "sesha_receivables_assessment",
+      observed_at: assessment.generatedAt || null,
+      value: payment
+    });
+    signals.push({
+      id: "unmatched:" + paymentId,
+      title: "Investigate unmatched payment " + paymentId,
+      kind: "receivables_exception",
+      severity: 0.82,
+      confidence: 0.97,
+      effort: 1,
+      evidence_refs: [ref]
+    });
+  }
+
+  for (let index = 0; index < (assessment.exceptions || []).length; index += 1) {
+    const exception = assessment.exceptions[index];
+    const refs = Array.isArray(exception.evidence) ? exception.evidence.filter(ref =>
+      evidence.some(item => item.ref === ref)
+    ) : [];
+    const ref = "receivables-exception:" + String(index + 1);
+    evidence.push({
+      ref,
+      source: "sesha_receivables_assessment",
+      observed_at: assessment.generatedAt || null,
+      value: exception
+    });
+    signals.push({
+      id: "exception:" + String(index + 1),
+      title: "Review receivables exception: " + String(exception.type || "unclassified"),
+      kind: "receivables_exception",
+      severity: 0.88,
+      confidence: 0.98,
+      effort: 1,
+      evidence_refs: [...new Set([...refs, ref])]
+    });
+  }
+
+  const review = await runIntelligenceCycle({
+    workspace_id: "sesha-local",
+    objective: "Prioritise evidence-backed receivables investigations without executing external actions.",
+    now: assessment.generatedAt || new Date(),
+    evidence,
+    signals,
+    policy: { max_actions: 20, resource_budget: 20 },
+    execute: false
+  });
+
+  return {
+    engine: "vishn-independent-intelligence",
+    mode: "model_free",
+    status: signals.length ? "review_queue_ready" : "no_exception_detected",
+    assessment_id: assessment.id,
+    method: review.decision.mathematical_assessment.method,
+    priorities: review.decision.selected.map(item => ({
+      id: item.id,
+      title: item.title,
+      priority_score: item.priority_score,
+      evidence_refs: item.evidence_refs,
+      action: item.action
+    })),
+    ranked_options: review.decision.mathematical_assessment.ranked_options,
+    execution: "recommendation_only",
+    guardrails: {
+      external_models_used: false,
+      customer_contact_performed: false,
+      ledger_mutations_performed: false,
+      collection_outcome_claimed: false,
+      evidence_required: true
+    }
+  };
+}
