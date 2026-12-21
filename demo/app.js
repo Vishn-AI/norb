@@ -215,7 +215,67 @@ function runAssessment(invoices,payments,asOf) {
   try{render(assess(invoices,payments,asOf));}
   catch(error){$("#run-state").textContent="INPUT ERROR";$("#run-state").classList.remove("ready");$("#result-title").textContent="Assessment could not run.";$("#results").classList.add("hidden");$("#empty-state").classList.remove("hidden");$("#empty-state").innerHTML='<div class="empty-mark">!</div><h3>Records need attention first.</h3><p>'+escapeHtml(error.message)+'</p>';}
 }
-$("#sample-run").addEventListener("click",()=>{customImportStarted=false;invoiceRows=sample.invoices;paymentRows=sample.payments;$("#as-of").value=sample.asOf;$("#invoice-file-name").textContent="Sample company records loaded";$("#payment-file-name").textContent="Sample company records loaded";$("#run-import").disabled=false;runAssessment(invoiceRows,paymentRows,sample.asOf);});
+function addMessage(role,text) {
+  const node=document.createElement("div");
+  node.className="chat-message "+role;
+  if(role==="user") node.innerHTML='<div class="user-bubble">'+escapeHtml(text)+'</div>';
+  else node.innerHTML='<div class="message-avatar">s</div><div class="message-body"><div class="assistant-label">SESHA</div><p>'+escapeHtml(text)+'</p></div>';
+  $("#chat-messages").append(node);
+  $("#conversation").scrollTop=$("#conversation").scrollHeight;
+}
+function beginConversation() {
+  $("#empty-state").classList.add("hidden");
+  $("#chat-messages").classList.remove("hidden");
+}
+function showSources(open=true) {
+  $("#source-dock").classList.toggle("open",open);
+}
+function runSample() {
+  beginConversation();
+  addMessage("user","Review the sample company's receivables and identify what needs attention.");
+  customImportStarted=false;invoiceRows=sample.invoices;paymentRows=sample.payments;
+  $("#as-of").value=sample.asOf;
+  $("#invoice-file-name").textContent="Sample company records loaded";
+  $("#payment-file-name").textContent="Sample company records loaded";
+  $("#run-import").disabled=false;
+  addMessage("assistant","I have the sample invoice and payment records. I am checking explicit payment matches, outstanding balances and exceptions.");
+  runAssessment(invoiceRows,paymentRows,sample.asOf);
+  $("#conversation").scrollTop=$("#conversation").scrollHeight;
+}
+$("#sample-run").addEventListener("click",runSample);
+$("#suggest-upload").addEventListener("click",()=>showSources(true));
+$("#attach-files").addEventListener("click",()=>showSources(!$("#source-dock").classList.contains("open")));
+$("#open-files").addEventListener("click",()=>showSources(true));
+$("#close-sources").addEventListener("click",()=>showSources(false));
+$("#new-task").addEventListener("click",()=>{
+  latest=null;invoiceRows=null;paymentRows=null;customImportStarted=false;reviewed=new Set();currentActions=[];
+  $("#results").classList.add("hidden");$("#chat-messages").innerHTML="";$("#chat-messages").classList.add("hidden");
+  $("#empty-state").classList.remove("hidden");$("#source-dock").classList.remove("open");
+  $("#prompt").value="";$("#invoice-file").value="";$("#payment-file").value="";
+  $("#invoice-file-name").textContent="Choose invoice CSV";$("#payment-file-name").textContent="Choose payment CSV";$("#run-import").disabled=true;
+});
+$("#composer").addEventListener("submit",event=>{
+  event.preventDefault();
+  const message=$("#prompt").value.trim();if(!message)return;
+  $("#prompt").value="";$("#prompt").style.height="auto";beginConversation();addMessage("user",message);
+  const lower=message.toLowerCase();
+  if(lower.includes("sample")){runSample();return;}
+  if(invoiceRows&&paymentRows){
+    addMessage("assistant","I will assess the invoice and payment files you attached. Matching will use explicit invoice references, customer IDs and currency; ambiguous records will remain exceptions.");
+    runAssessment(invoiceRows,paymentRows,$("#as-of").value);
+  } else {
+    addMessage("assistant","I can currently take responsibility for a defined receivables workflow: assess invoice and payment CSV records, reconcile explicit matches, identify overdue balances and exceptions, and prepare an evidence-linked work queue. Attach both source files using the + button, or choose “Review sample receivables” to inspect the workflow. I will not claim to have performed actions outside this workspace.");
+  }
+});
+$("#prompt").addEventListener("input",()=>{
+  const field=$("#prompt");field.style.height="auto";field.style.height=Math.min(field.scrollHeight,140)+"px";
+});
+$("#prompt").addEventListener("keydown",event=>{
+  if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();$("#composer").requestSubmit();}
+});
+$("#open-sidebar").addEventListener("click",()=>$("#sidebar").classList.add("open"));
+$("#close-sidebar").addEventListener("click",()=>$("#sidebar").classList.remove("open"));
+
 async function loadFile(inputSelector,nameSelector,kind) {
   const file=$(inputSelector).files?.[0];if(!file)return;
   if(!customImportStarted){invoiceRows=null;paymentRows=null;customImportStarted=true;}
@@ -229,6 +289,6 @@ async function loadFile(inputSelector,nameSelector,kind) {
 }
 $("#invoice-file").addEventListener("change",()=>loadFile("#invoice-file","#invoice-file-name","invoice"));
 $("#payment-file").addEventListener("change",()=>loadFile("#payment-file","#payment-file-name","payment"));
-$("#run-import").addEventListener("click",()=>runAssessment(invoiceRows,paymentRows,$("#as-of").value));
+$("#run-import").addEventListener("click",()=>{if(invoiceRows&&paymentRows){beginConversation();addMessage("user","Assess the invoice and payment records I attached.");addMessage("assistant","I am validating and reconciling the supplied records.");runAssessment(invoiceRows,paymentRows,$("#as-of").value);showSources(false);}});
 $("#export-report").addEventListener("click",exportReport);
 $("#export-queue").addEventListener("click",exportQueue);
