@@ -12,7 +12,7 @@ const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;",
 const when = value => value ? new Date(value).toLocaleString([], {dateStyle:"medium",timeStyle:"short"}) : "—";
 function message(role, content) {
   const node=document.createElement("div"); node.className="chat-message "+role;
-  node.innerHTML=role==="user"?'<div class="user-bubble">'+esc(content)+'</div>':'<div class="message-avatar">v</div><div class="message-body"><div class="assistant-label">VISHN AI</div><p>'+esc(content)+'</p></div>';
+  node.innerHTML=role==="user"?'<div class="user-bubble">'+esc(content)+'</div>':'<div class="message-avatar">s</div><div class="message-body"><div class="assistant-label">SESHA · VISHN INTELLIGENCE</div><p>'+esc(content)+'</p></div>';
   $("#messages").append(node); $("#welcome").classList.add("hidden"); $("#conversation").scrollTop=$("#conversation").scrollHeight;
 }
 function showVishnReply(reply){const parts=[reply.answer];if(reply.suggested_next_step)parts.push("Next step: "+reply.suggested_next_step);if(reply.evidence?.length)parts.push("Evidence: "+reply.evidence.map(item=>item.ref).join(", "));if(reply.limitations?.length)parts.push("Limits: "+reply.limitations.join("; "));message("assistant",parts.join("\n\n"));}
@@ -89,7 +89,7 @@ $("#composer").addEventListener("submit",e=>{e.preventDefault();submitPrompt($("
 $("#prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#composer").requestSubmit();}});
 $("#prompt").addEventListener("input",()=>{$("#prompt").style.height="auto";$("#prompt").style.height=Math.min($("#prompt").scrollHeight,140)+"px";});
 $("#new-task").addEventListener("click",newTask);$("#activity-link").addEventListener("click",()=>showActivity().catch(e=>message("assistant",e.message)));$("#workspace-link").addEventListener("click",newTask);$("#refresh-link").addEventListener("click",()=>Promise.all([refreshRecent(),refreshRuntime()]));
-$("#open-sidebar").addEventListener("click",()=>$("#sidebar").classList.add("open"));$("#close-sidebar").addEventListener("click",()=>$("#sidebar").classList.remove("open"));
+$("#open-sidebar").addEventListener("click",()=>$("#sidebar").classList.add("open"));$("#close-sidebar").addEventListener("click",()=>$("#sidebar").classList.remove("open"));$("#sidebar-collapse").addEventListener("click",()=>$("#sidebar").classList.toggle("collapsed"));$("#search-link").addEventListener("click",()=>$("#prompt").focus());
 document.querySelectorAll(".suggestion").forEach(b=>b.addEventListener("click",()=>submitPrompt(b.dataset.prompt)));
 $("#attach-button").addEventListener("click",()=>$("#source-dock").classList.toggle("open"));
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();newTask();}});
