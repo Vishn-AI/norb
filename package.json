@@ -1,15 +1,13 @@
 {
-  "name": "@vishn-ai/sesha",
-  "version": "0.4.0",
+  "name": "@vishn-ai/sesha-uno",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
-  "engines": {
-    "node": ">=20"
-  },
+  "engines": { "node": ">=20" },
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "test": "node --test",
-    "check": "node --check src/server.js && node --check src/core/responsibility.js && node --check src/core/proposal.js && node --check src/core/store.js && node --check src/core/controller.js && node --check src/core/inference.js && node --check src/core/export.js && node --check src/core/delivery.js && node --check src/core/verification.js && node --check src/core/planner.js && node --check src/core/worker-runtime.js && node --check src/core/operations.js"
+    "check": "node --check src/server.js && node --check src/core/responsibility.js && node --check src/core/proposal.js && node --check src/core/store.js && node --check src/core/controller.js && node --check src/core/inference.js && node --check src/core/export.js && node --check src/core/delivery.js && node --check src/core/verification.js && node --check src/core/planner.js && node --check src/core/worker-runtime.js && node --check src/core/operations.js && node --check src/core/receivables-optimiser.js"
   }
 }
