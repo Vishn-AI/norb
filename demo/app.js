@@ -230,4 +230,5 @@ async function loadFile(inputSelector,nameSelector,kind) {
 $("#invoice-file").addEventListener("change",()=>loadFile("#invoice-file","#invoice-file-name","invoice"));
 $("#payment-file").addEventListener("change",()=>loadFile("#payment-file","#payment-file-name","payment"));
 $("#run-import").addEventListener("click",()=>runAssessment(invoiceRows,paymentRows,$("#as-of").value));
-$("#export-report").addEventListener("click",exportReport);\n$("#export-queue").addEventListener("click",exportQueue);
+$("#export-report").addEventListener("click",exportReport);
+$("#export-queue").addEventListener("click",exportQueue);
