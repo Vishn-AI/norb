@@ -20,6 +20,7 @@ const sample = {
 let latest = null;
 let invoiceRows = null;
 let paymentRows = null;
+let customImportStarted = false;
 let reviewed = new Set();
 let currentActions = [];
 
@@ -205,11 +206,12 @@ function exportReport() {
 function runAssessment(invoices,payments,asOf) {
   $("#run-state").textContent="PROCESSING";$("#run-state").classList.remove("ready");
   try{render(assess(invoices,payments,asOf));}
-  catch(error){$("#run-state").textContent="INPUT ERROR";$("#run-state").classList.remove("ready");$("#result-title").textContent="Assessment could not run.";$("#empty-state").classList.remove("hidden");$("#empty-state").innerHTML='<div class="empty-mark">!</div><h3>Records need attention first.</h3><p>'+escapeHtml(error.message)+'</p>';}
+  catch(error){$("#run-state").textContent="INPUT ERROR";$("#run-state").classList.remove("ready");$("#result-title").textContent="Assessment could not run.";$("#results").classList.add("hidden");$("#empty-state").classList.remove("hidden");$("#empty-state").innerHTML='<div class="empty-mark">!</div><h3>Records need attention first.</h3><p>'+escapeHtml(error.message)+'</p>';}
 }
-$("#sample-run").addEventListener("click",()=>{invoiceRows=sample.invoices;paymentRows=sample.payments;$("#as-of").value=sample.asOf;$("#invoice-file-name").textContent="Sample company records loaded";$("#payment-file-name").textContent="Sample company records loaded";$("#run-import").disabled=false;runAssessment(invoiceRows,paymentRows,sample.asOf);});
+$("#sample-run").addEventListener("click",()=>{customImportStarted=false;invoiceRows=sample.invoices;paymentRows=sample.payments;$("#as-of").value=sample.asOf;$("#invoice-file-name").textContent="Sample company records loaded";$("#payment-file-name").textContent="Sample company records loaded";$("#run-import").disabled=false;runAssessment(invoiceRows,paymentRows,sample.asOf);});
 async function loadFile(inputSelector,nameSelector,kind) {
   const file=$(inputSelector).files?.[0];if(!file)return;
+  if(!customImportStarted){invoiceRows=null;paymentRows=null;customImportStarted=true;}
   if(file.size>2*1024*1024){alert("CSV files must be 2 MB or smaller.");return;}
   try{
     const rows=parseCsv(await file.text());
