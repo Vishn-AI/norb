@@ -257,9 +257,10 @@ $("#new-task").addEventListener("click",()=>{
 $("#composer").addEventListener("submit",event=>{
   event.preventDefault();
   const message=$("#prompt").value.trim();if(!message)return;
-  $("#prompt").value="";$("#prompt").style.height="auto";beginConversation();addMessage("user",message);
+  $("#prompt").value="";$("#prompt").style.height="auto";
   const lower=message.toLowerCase();
   if(lower.includes("sample")){runSample();return;}
+  beginConversation();addMessage("user",message);
   if(invoiceRows&&paymentRows){
     addMessage("assistant","I will assess the invoice and payment files you attached. Matching will use explicit invoice references, customer IDs and currency; ambiguous records will remain exceptions.");
     runAssessment(invoiceRows,paymentRows,$("#as-of").value);
