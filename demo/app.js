@@ -196,6 +196,13 @@ async function copyDraft(id) {
   catch{window.prompt("Copy this draft. It has not been sent.",text);}
 }
 function csvCell(value) {const text=String(value??"");return '"'+text.replaceAll('"','""')+'"';}
+function exportQueue() {
+  if(!latest)return;
+  const rows=[["actionId","actionType","recommendedAction","description","amountMinor","currency","evidence","reviewStatus"]];
+  for(const item of currentActions)rows.push([item.id,item.kind,item.title,item.subtitle,item.amount??"",item.currency??"",item.evidence.join("|"),reviewed.has(item.id)?"reviewed_in_session":"pending_review"]);
+  const csv="\\uFEFF"+rows.map(row=>row.map(csvCell).join(",")).join("\\r\\n");
+  const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const link=document.createElement("a");link.href=url;link.download="sesha-operational-work-queue.csv";link.click();URL.revokeObjectURL(url);
+}
 function exportReport() {
   if(!latest)return;
   const rows=[["invoiceId","customerId","customerName","currency","invoiceAmountMinor","paidMinor","outstandingMinor","dueDate","status","paymentIds","evidence"]];
@@ -223,4 +230,4 @@ async function loadFile(inputSelector,nameSelector,kind) {
 $("#invoice-file").addEventListener("change",()=>loadFile("#invoice-file","#invoice-file-name","invoice"));
 $("#payment-file").addEventListener("change",()=>loadFile("#payment-file","#payment-file-name","payment"));
 $("#run-import").addEventListener("click",()=>runAssessment(invoiceRows,paymentRows,$("#as-of").value));
-$("#export-report").addEventListener("click",exportReport);
+$("#export-report").addEventListener("click",exportReport);\n$("#export-queue").addEventListener("click",exportQueue);
