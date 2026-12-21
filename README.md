@@ -7,6 +7,7 @@ Sesha is Vishn's operational responsibility system. Its unit of work is a persis
 Requires Node.js 20 or newer.
 
 ```bash
+npm install
 npm test
 npm run check
 npm start
