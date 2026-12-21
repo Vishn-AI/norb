@@ -1,6 +1,6 @@
 # Sesha Uno
 
-Sesha is Vishn's operational responsibility system. Its unit of work is a persistent responsibility, not a chat turn. The current product includes a local client-proposal workflow and tested foundations for dependency-aware planning and specialist execution.
+Sesha is Vishn's operational responsibility system. Its unit of work is a persistent responsibility, not a chat turn. The current product includes a local client-proposal workflow, a receivables reconciliation workbench, and a native dialogue endpoint backed by Vishn.
 
 ## Run locally
 
@@ -49,6 +49,10 @@ Sesha now includes a deterministic receivables assessment endpoint:
 
 This is a bounded reconciliation control, not a bank integration: it does not establish bank settlement or source completeness. Source data must be supplied by an authorised operator or future connector.
 
+## User dialogue
+
+`POST /api/intelligence/respond` accepts `{ "message": "..." }` and returns a response from Vishn's native dialogue kernel. The assistant identity shown in the Sesha interface is Vishn AI. Supported questions are answered from persisted responsibility records and the latest receivables assessment, with evidence references and explicit limitations. Unsupported general-knowledge questions receive an honest capability-boundary response; no external model is silently substituted.
+
 ## Independent intelligence
 
 Sesha does not call chatbots, hosted language models or external inference APIs at runtime. Requirement extraction uses deterministic, source-grounded rules owned by Vishn. It preserves exact source quotations, labels the limits of rule-based extraction and exposes missing information rather than inventing it.
@@ -63,7 +67,8 @@ Configure `SESHA_EMAIL_API_KEY` and `SESHA_EMAIL_FROM` to enable Resend. A user 
 
 - Local JSON persistence is not a distributed transactional database.
 - No production identity, tenant isolation, role-based access control or security review.
-- No general-purpose workflow discovery or execution beyond the registered client-proposal workflow.
+- No general-purpose workflow discovery or execution beyond the registered client-proposal and receivables review workflows.
+- Native dialogue is bounded to supported operational intents; it is not yet general-purpose language understanding or a trained general intelligence.
 - No external event ingestion, accounting/CRM/ERP connectors or autonomous follow-up.
 - The scheduler runs only while the Node process is alive; no always-on production backend deployment or process supervisor is configured.
 - No live CRM, accounting, ERP, project-management or communication integrations.
