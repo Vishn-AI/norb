@@ -8,7 +8,7 @@ const MAX_STEPS = 4;
 const activeRuns = new Map();
 
 /**
- * Norbert's bounded responsibility loop.
+ * Sesha's bounded responsibility loop.
  * A worker may only run when its preconditions hold. Each completed operation
  * is persisted before the next worker is considered. External actions are not
  * registered in this initial runtime.

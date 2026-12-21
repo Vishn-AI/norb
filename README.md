@@ -78,3 +78,9 @@ Sesha distinguishes proposed, prepared, approved, executed, provider-accepted an
 ## Stage 1–2 receivables workbench
 
 The receivables demonstration and constrained prioritisation workflow are documented in [EXP-001](docs/exp-001.md) and [production readiness](docs/production-readiness.md). The browser workbench supports synthetic or authorised invoice/payment records and an operator-supplied constrained work plan. It is not a production multi-tenant service. Review the production gates before using confidential data.
+
+## Shared intelligence
+
+Sesha delegates evidence-backed operational reviews to the shared, model-free [Vishn intelligence core](https://github.com/Vishn-AI/VishnAI). The operating cycle uses Bayesian reliability estimates from verified outcomes, expected-utility ranking, constrained portfolio optimisation, explicit hypothesis updates and information-theoretic uncertainty reporting. Sesha supplies the business records and remains responsible for domain workflows.
+
+The mathematical methods are bounded decision procedures, not a trained general-purpose neural model. Sesha does not call chatbots or external language models at runtime. Its deterministic requirement extractor preserves source quotations and flags missing information; ambiguous intent remains subject to operator review.
