@@ -28,3 +28,16 @@ button,input,textarea{font:inherit}button{color:inherit}
 .hidden{display:none!important}@keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:760px){.app-shell{grid-template-columns:minmax(0,1fr)}.sidebar{position:fixed;inset:0 auto 0 0;width:270px;transform:translateX(-102%);transition:transform .2s ease;box-shadow:10px 0 30px #00000010}.sidebar.open{transform:translateX(0)}.close-sidebar,.open-sidebar{display:grid}.sidebar-toggle{display:none}.chat-header{padding:0 12px;height:54px;flex-basis:54px}.header-context,.header-divider,.workspace-tag{display:none}.conversation{padding:25px 18px 15px}.welcome{margin:clamp(48px,10vh,90px) auto 28px}.welcome h1{font-size:36px}.suggestions{grid-template-columns:1fr}.suggestion{min-height:65px}.composer-wrap{width:calc(100% - 24px);padding-bottom:10px}.composer-hint{display:none}.task-columns{grid-template-columns:1fr}.task-heading{display:block}.status-pill{display:inline-block;margin-top:10px}.task-panel,.activity-panel{margin-bottom:20px}.revision-form{grid-template-columns:1fr}.revision-form button{grid-column:auto}.source-dock{left:0}.user-bubble{max-width:90%}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.app-shell:has(.sidebar.collapsed){grid-template-columns:68px minmax(0,1fr)}
+.sidebar.collapsed{padding-left:9px;padding-right:9px}
+.sidebar.collapsed .sidebar-top{justify-content:center;padding:0;margin-bottom:19px}
+.sidebar.collapsed .brand{font-size:0;letter-spacing:0}
+.sidebar.collapsed .brand:after{content:"s";font-size:24px;letter-spacing:-2px}
+.sidebar.collapsed .sidebar-toggle{display:none}
+.sidebar.collapsed .new-task{justify-content:center;padding:0}
+.sidebar.collapsed .new-task>span:not(.new-task-icon),.sidebar.collapsed .new-task kbd,.sidebar.collapsed .side-label,.sidebar.collapsed .recent-section,.sidebar.collapsed .runtime-card strong,.sidebar.collapsed .runtime-card small,.sidebar.collapsed .account-copy,.sidebar.collapsed .account-menu{display:none}
+.sidebar.collapsed .side-link{font-size:0;justify-content:center;padding:0}
+.sidebar.collapsed .side-icon{font-size:17px}
+.sidebar.collapsed .runtime-card,.sidebar.collapsed .sidebar-account{justify-content:center;padding-left:0;padding-right:0}
+@media(max-width:760px){.app-shell:has(.sidebar.collapsed){grid-template-columns:minmax(0,1fr)}}
