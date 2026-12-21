@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f8f8f7">
+  <meta name="theme-color" content="#f7f7f5">
   <meta name="description" content="Sesha — operational intelligence for business work.">
   <title>Sesha</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,37 +14,59 @@
 <body>
 <div class="app-shell">
   <aside class="sidebar" id="sidebar">
-    <div class="sidebar-top"><a class="brand" href="/">sesha<span>·</span></a><button class="icon-button close-sidebar" id="close-sidebar" aria-label="Close sidebar">×</button></div>
-    <button class="new-task" id="new-task"><span class="plus">＋</span> New task <span class="shortcut">Ctrl K</span></button>
-    <div class="side-section"><div class="side-label">WORKSPACE</div>
-      <button class="side-link selected" id="workspace-link"><span class="side-icon">◫</span> Operations</button>
+    <div class="sidebar-top">
+      <a class="brand" href="/" aria-label="Sesha home">sesha<span>·</span></a>
+      <button class="icon-button close-sidebar" id="close-sidebar" aria-label="Close sidebar">×</button>
+      <button class="icon-button sidebar-toggle" id="sidebar-collapse" aria-label="Collapse sidebar">☰</button>
+    </div>
+    <button class="new-task" id="new-task"><span class="new-task-icon">＋</span><span>New task</span><kbd>Ctrl K</kbd></button>
+    <button class="side-link search-link" id="search-link"><span class="side-icon">⌕</span> Search</button>
+    <div class="side-section">
+      <div class="side-label">WORKSPACE</div>
+      <button class="side-link selected" id="workspace-link"><span class="side-icon">▤</span> Operations</button>
       <button class="side-link" id="activity-link"><span class="side-icon">◷</span> Activity</button>
       <button class="side-link" id="refresh-link"><span class="side-icon">↻</span> Refresh state</button>
     </div>
-    <div class="side-section recent-section"><div class="side-label">RECENT TASKS</div><div id="recent-list"><p class="sidebar-empty">Your tasks will appear here.</p></div></div>
+    <div class="side-section recent-section">
+      <div class="side-label">RECENT</div>
+      <div id="recent-list"><p class="sidebar-empty">Your tasks will appear here.</p></div>
+    </div>
     <div class="sidebar-bottom">
       <div class="runtime-card"><span class="runtime-dot" id="runtime-dot"></span><div><strong id="runtime-label">Checking runtime</strong><small id="runtime-detail">Connecting to Sesha</small></div></div>
-      <div class="sidebar-footer"><span>SESHA BY VISHN</span><a href="https://github.com/Vishn-AI/sesha" target="_blank" rel="noreferrer">Source ↗</a></div>
+      <div class="sidebar-account">
+        <div class="account-avatar">S</div>
+        <div class="account-copy"><strong>Sesha workspace</strong><small>Vishn intelligence</small></div>
+        <span class="account-menu">···</span>
+      </div>
     </div>
   </aside>
+
   <main class="main-panel">
     <header class="chat-header">
       <button class="icon-button open-sidebar" id="open-sidebar" aria-label="Open sidebar">☰</button>
-      <div class="header-product"><span>Sesha</span><span class="header-divider">/</span><span class="header-context">Business operations</span><span class="chevron">⌄</span></div>
+      <div class="header-product"><span class="header-product-name">Sesha</span><span class="header-divider">/</span><span class="header-context">Operations</span><span class="chevron">⌄</span></div>
       <div class="header-right"><span class="workspace-tag"><i></i><span id="header-state">Connecting</span></span></div>
     </header>
+
     <section class="conversation" id="conversation">
       <div class="welcome" id="welcome">
-        <div class="welcome-mark">s<span>·</span></div>
-        <h1>What needs<br>to get done?</h1>
-        <p>Give Sesha an operational responsibility. It will examine the supplied information, carry out eligible work, record its progress and verify what it produces.</p>
+        <div class="welcome-eyebrow">SESHA · BUSINESS OPERATIONS</div>
+        <h1>What are we<br><em>working on?</em></h1>
+        <p>Describe the work. Sesha will organise the responsibility, examine the available evidence, and carry out the steps its permissions allow.</p>
         <div class="suggestions">
-          <button class="suggestion" data-prompt="Prepare a client proposal from this request: We need a website redesign for our clinic. It should improve patient enquiries, work well on mobile devices, and include a clear delivery plan."><span class="suggestion-icon">↗</span><span><strong>Prepare a client proposal</strong><small>Turn a client request into a checked working document</small></span><span class="suggestion-arrow">→</span></button>
-          <button class="suggestion" data-prompt="Review the operational responsibilities already recorded in this workspace and identify what is blocked, what needs attention, and what has been verified."><span class="suggestion-icon">◎</span><span><strong>Review operational state</strong><small>Inspect current work, blockers and recorded outcomes</small></span><span class="suggestion-arrow">→</span></button>
-          <button class="suggestion" data-prompt="Review receivables and identify overdue invoices, unmatched payments and exceptions."><span class="suggestion-icon">↗</span><span><strong>Review receivables</strong><small>Reconcile invoice and payment records; prioritise exceptions</small></span><span class="suggestion-arrow">→</span></button>
+          <button class="suggestion" data-prompt="Prepare a client proposal from this request: We need a website redesign for our clinic. It should improve patient enquiries, work well on mobile devices, and include a clear delivery plan.">
+            <span class="suggestion-icon">↗</span><span class="suggestion-copy"><strong>Prepare a client proposal</strong><small>Turn a client request into a checked document</small></span><span class="suggestion-arrow">↗</span>
+          </button>
+          <button class="suggestion" data-prompt="Review the operational responsibilities already recorded in this workspace and identify what is blocked, what needs attention, and what has been verified.">
+            <span class="suggestion-icon">◷</span><span class="suggestion-copy"><strong>Review operational state</strong><small>Find blockers, priorities and verified outcomes</small></span><span class="suggestion-arrow">↗</span>
+          </button>
+          <button class="suggestion" data-prompt="Review receivables and identify overdue invoices, unmatched payments and exceptions.">
+            <span class="suggestion-icon">▤</span><span class="suggestion-copy"><strong>Review receivables</strong><small>Reconcile records and surface exceptions</small></span><span class="suggestion-arrow">↗</span>
+          </button>
         </div>
-        <div class="welcome-note">Sesha records what it has done. It does not present a draft as a completed business outcome.</div>
+        <div class="welcome-note"><span class="note-dot"></span> Work is recorded with evidence. Consequential actions remain under human control.</div>
       </div>
+
       <div id="messages" class="chat-messages" aria-live="polite"></div>
       <section class="task-panel hidden" id="task-panel">
         <div class="task-heading"><div><div class="section-kicker">OPERATIONAL RESPONSIBILITY</div><h2 id="task-title">Task</h2><p id="task-objective"></p></div><span class="status-pill" id="task-status">ACTIVE</span></div>
@@ -58,16 +80,25 @@
       </section>
       <section class="activity-panel hidden" id="activity-panel"><div class="section-kicker">WORKSPACE RECORD</div><h2>Recent activity</h2><div id="activity-list"></div></section>
     </section>
+
     <div class="composer-wrap">
-      <div class="source-dock" id="source-dock"><div class="source-heading"><span>ADD OPERATIONAL RECORDS</span><button type="button" class="icon-button" id="close-sources" aria-label="Close source panel">×</button></div><label class="source-file"><span class="file-symbol">↥</span><span><strong>Invoices CSV</strong><small id="invoice-name">Choose invoice records</small></span><input id="invoice-file" type="file" accept=".csv,text/csv"></label><label class="source-file"><span class="file-symbol">↥</span><span><strong>Payments CSV</strong><small id="payment-name">Choose payment records</small></span><input id="payment-file" type="file" accept=".csv,text/csv"></label><label class="assessment-date">Assessment date <input id="as-of" type="date"></label><div class="source-bottom"><span id="source-status">CSV files are parsed in this browser.</span><button id="run-assessment" type="button" disabled>Assess records →</button></div><div class="template-links"><a href="/templates/invoices.csv" download>Invoice template</a><a href="/templates/payments.csv" download>Payment template</a></div></div>
+      <div class="source-dock" id="source-dock">
+        <div class="source-heading"><span>ADD OPERATIONAL RECORDS</span><button type="button" class="icon-button" id="close-sources" aria-label="Close source panel">×</button></div>
+        <label class="source-file"><span class="file-symbol">↥</span><span><strong>Invoices CSV</strong><small id="invoice-name">Choose invoice records</small></span><input id="invoice-file" type="file" accept=".csv,text/csv"></label>
+        <label class="source-file"><span class="file-symbol">↥</span><span><strong>Payments CSV</strong><small id="payment-name">Choose payment records</small></span><input id="payment-file" type="file" accept=".csv,text/csv"></label>
+        <label class="assessment-date">Assessment date <input id="as-of" type="date"></label>
+        <div class="source-bottom"><span id="source-status">CSV files are parsed in this browser.</span><button id="run-assessment" type="button" disabled>Assess records →</button></div>
+        <div class="template-links"><a href="/templates/invoices.csv" download>Invoice template</a><a href="/templates/payments.csv" download>Payment template</a></div>
+      </div>
       <form class="composer" id="composer">
-        <button type="button" class="composer-add" id="attach-button" aria-label="Attach source information" title="Attach source text">＋</button>
+        <button type="button" class="composer-add" id="attach-button" aria-label="Attach source information" title="Attach source records">＋</button>
         <textarea id="prompt" rows="1" placeholder="Message Sesha…" aria-label="Message Sesha"></textarea>
-        <div class="composer-tools"><span class="composer-hint">Independent operational runtime</span><button class="send-button" id="send-button" type="submit" aria-label="Send message">↑</button></div>
+        <div class="composer-bottom"><span class="composer-hint">Sesha · Operational intelligence</span><div class="composer-actions"><span class="composer-mode">Business operations <span>⌄</span></span><button class="send-button" id="send-button" type="submit" aria-label="Send message">↑</button></div></div>
       </form>
-      <div class="composer-disclaimer">Review evidence and approve consequential external actions before they occur.</div>
+      <div class="composer-disclaimer">Sesha can make mistakes. Review evidence before approving consequential actions.</div>
     </div>
   </main>
 </div>
 <script type="module" src="/app.js"></script>
-</body></html>
+</body>
+</html>
