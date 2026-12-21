@@ -1,0 +1,77 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker, { SeshaState } from "../worker.js";
+
+function fakeStorage() {
+  const values = new Map();
+  let alarm = null;
+  return {
+    async get(key) { return values.get(key); },
+    async put(key, value) { values.set(key, structuredClone(value)); },
+    async transaction(callback) {
+      const working = new Map(values);
+      const tx = {
+        async get(key) { return working.get(key); },
+        async put(key, value) { working.set(key, structuredClone(value)); }
+      };
+      const result = await callback(tx);
+      values.clear();
+      for (const [key, value] of working) values.set(key, value);
+      return result;
+    },
+    async getAlarm() { return alarm; },
+    async setAlarm(value) { alarm = value; },
+    snapshot(key) { return values.get(key); }
+  };
+}
+function context(storage = fakeStorage()) {
+  return { storage };
+}
+const env = { SESHA_EMAIL_API_KEY: "", SESHA_EMAIL_FROM: "" };
+
+test("Cloudflare durable runtime creates and persists an isolated responsibility", async () => {
+  const storage = fakeStorage();
+  const state = new SeshaState(context(storage), env);
+  const created = await state.fetch(new Request("https://sesha.test/api/responsibilities", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      clientName: "Example Clinic",
+      clientRequest: "Prepare a website redesign proposal for our clinic. It must improve patient enquiries and work on mobile devices."
+    })
+  }));
+  assert.equal(created.status, 201);
+  const createdBody = await created.json();
+  assert.equal(createdBody.execution, "scheduled");
+  await state.alarm();
+  const response = await state.fetch(new Request("https://sesha.test/api/responsibilities"));
+  const body = await response.json();
+  assert.equal(body.responsibilities.length, 1);
+  assert.equal(body.responsibilities[0].currentState.stage, "proposal_prepared");
+  assert.equal(body.responsibilities[0].verification.passed, true);
+  assert.equal(body.responsibilities[0].operations.length, 3);
+  assert.ok(storage.snapshot("state").assets.length > 0);
+});
+
+test("Worker assigns separate Durable Object sessions and returns a secure session cookie", async () => {
+  const sessions = new Map();
+  const namespace = {
+    idFromName(name) { return name; },
+    get(id) {
+      if (!sessions.has(id)) sessions.set(id, new SeshaState(context(), env));
+      const state = sessions.get(id);
+      return { fetch: request => state.fetch(request) };
+    }
+  };
+  const runtimeEnv = { ...env, STATE: namespace };
+  const first = await worker.fetch(new Request("https://sesha.test/api/health"), runtimeEnv);
+  const cookie = first.headers.get("set-cookie");
+  assert.match(cookie, /sesha_session=[a-f0-9-]{36}/i);
+  assert.match(cookie, /HttpOnly/);
+  assert.match(cookie, /Secure/);
+  const second = await worker.fetch(new Request("https://sesha.test/api/health", { headers: { cookie: cookie.split(";")[0] } }), runtimeEnv);
+  assert.equal(second.headers.get("set-cookie"), null);
+  const third = await worker.fetch(new Request("https://sesha.test/api/health"), runtimeEnv);
+  assert.equal(sessions.size, 2);
+  assert.notEqual(third.headers.get("set-cookie")?.split(";")[0], cookie.split(";")[0]);
+});
