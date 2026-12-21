@@ -1,37 +1,116 @@
-const form = document.querySelector("#receivables-form");
-const output = document.querySelector("#receivables-result");
-const status = document.querySelector("#receivables-status");
-const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-async function request(path, options) {
-  const response = await fetch(path, options);
+import { parseInvoiceCsv, parsePaymentCsv } from "./csv.js";
+const $ = selector => document.querySelector(selector);
+const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+}[char]));
+async function post(path, payload) {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload)
+  });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || "Request failed.");
   return data;
 }
-function money(minor, currency) {
+const parseJson = (value, label) => {
+  try { return JSON.parse(value); }
+  catch { throw new Error(`${label} must contain valid JSON.`); }
+};
+const money = (minor, currency) => {
   const digits = new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits;
-  return new Intl.NumberFormat("en", { style: "currency", currency }).format(minor / (10 ** digits));
+  const amount = new Intl.NumberFormat("en", { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(minor / (10 ** digits));
+  return `${currency} ${amount}`;
+};
+
+
+function bindCsvImport(inputSelector, textareaSelector, parser, label) {
+  $(inputSelector)?.addEventListener("change", async event => {
+    const file = event.currentTarget.files?.[0];
+    if (!file) return;
+    const output = $("#receivables-result");
+    if (file.size > 2 * 1024 * 1024) {
+      output.innerHTML = `<p class="error">${escapeHtml(label)} CSV exceeds the 2 MB limit.</p>`;
+      event.currentTarget.value = "";
+      return;
+    }
+    try {
+      const rows = parser(await file.text());
+      $(textareaSelector).value = JSON.stringify(rows, null, 2);
+      output.innerHTML = `<p>${rows.length} ${escapeHtml(label.toLowerCase())} records imported from ${escapeHtml(file.name)}. Review the parsed records, then run the assessment.</p>`;
+    } catch (error) {
+      output.innerHTML = `<p class="error">${escapeHtml(error.message)}</p>`;
+      event.currentTarget.value = "";
+    }
+  });
 }
-function render(assessment) {
-  if (!assessment) { output.innerHTML = '<p class="empty">No assessment has been run.</p>'; return; }
-  const totals = Object.entries(assessment.totals || {});
-  output.innerHTML = `
-    <div class="summary-grid">${totals.map(([currency, total]) => `<div><b>${money(total.outstandingMinor, currency)}</b><span>Outstanding · ${total.invoiceCount} invoices</span><small>${money(total.overdueMinor, currency)} overdue</small></div>`).join("")}</div>
-    <h3>Invoice assessment</h3>
-    <div class="table-wrap"><table><thead><tr><th>Invoice</th><th>Customer</th><th>Due</th><th>Outstanding</th><th>Status</th></tr></thead><tbody>
-    ${assessment.invoices.map(item => `<tr><td>${esc(item.invoiceId)}</td><td>${esc(item.customerId)}</td><td>${esc(item.dueDate)}</td><td>${money(item.outstandingMinor, item.currency)}</td><td>${esc(item.status.replaceAll("_"," "))}</td></tr>`).join("")}
-    </tbody></table></div>
-    <h3>Exceptions</h3>
-    ${assessment.exceptions.length || assessment.unmatchedPayments.length ? `<ul>${[...assessment.exceptions.map(x=>({kind:x.type,id:x.paymentId||x.invoiceId})),...assessment.unmatchedPayments.map(x=>({kind:x.reason,id:x.paymentId}))].map(x=>`<li>${esc(x.kind)} — ${esc(x.id)}</li>`).join("")}</ul>` : "<p>No exceptions detected in the supplied records.</p>"}
-    <p class="fine">Assessment date: ${esc(assessment.asOf)} · Source records: ${assessment.sourceCounts.invoices} invoices, ${assessment.sourceCounts.payments} payments. This does not prove bank settlement or source completeness.</p>`;
-}
-form.addEventListener("submit", async event => {
+bindCsvImport("#invoices-csv", '#receivables-assessment-form [name="invoices"]', parseInvoiceCsv, "Invoice");
+bindCsvImport("#payments-csv", '#receivables-assessment-form [name="payments"]', parsePaymentCsv, "Payment");
+
+$("#receivables-assessment-form")?.addEventListener("submit", async event => {
   event.preventDefault();
-  status.textContent = "ASSESSING";
+  const form = new FormData(event.currentTarget);
+  const output = $("#receivables-result");
+  output.innerHTML = "<p>Assessing records…</p>";
   try {
-    const input = JSON.parse(new FormData(form).get("records"));
-    const data = await request("/api/operations/receivables/assess", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(input) });
-    render(data.assessment); status.textContent = "ASSESSMENT SAVED";
-  } catch (error) { status.textContent = "ASSESSMENT FAILED"; output.textContent = error.message; }
+    const result = await post("/api/operations/receivables/assess", {
+      asOf: form.get("asOf"),
+      invoices: parseJson(form.get("invoices"), "Invoices"),
+      payments: parseJson(form.get("payments"), "Payments")
+    });
+    const a = result.assessment;
+    const totals = Object.entries(a.totals).map(([currency, total]) =>
+      `<li><b>${escapeHtml(currency)}</b> · outstanding ${escapeHtml(money(total.outstandingMinor, currency))} · overdue ${escapeHtml(money(total.overdueMinor, currency))} · ${total.invoiceCount} invoices</li>`
+    ).join("");
+    const invoices = a.invoices.map(invoice => `
+      <tr><td>${escapeHtml(invoice.invoiceId)}</td><td>${escapeHtml(invoice.customerId)}</td>
+      <td>${escapeHtml(money(invoice.outstandingMinor, invoice.currency))}</td>
+      <td><span class="badge ${invoice.status.includes("overdue") ? "blocked" : ""}">${escapeHtml(invoice.status.replaceAll("_", " "))}</span></td>
+      <td>${escapeHtml(invoice.evidence.join(", "))}</td></tr>`
+    ).join("");
+    const exceptions = [...a.unmatchedPayments, ...a.exceptions].map(item =>
+      `<li>${escapeHtml(item.type || item.reason)} · ${escapeHtml(item.paymentId || item.invoiceId || "")} · evidence: ${escapeHtml((item.evidence || []).join(", "))}</li>`
+    ).join("");
+    output.innerHTML = `
+      <h3>Assessment ${escapeHtml(a.id)}</h3>
+      <p><b>Source records:</b> ${a.sourceCounts.invoices} invoices · ${a.sourceCounts.payments} payments · <b>As of:</b> ${escapeHtml(a.asOf)}</p>
+      <ul>${totals || "<li>No invoice totals.</li>"}</ul>
+      <h3>Invoice findings</h3>
+      <div class="table-wrap"><table><thead><tr><th>Invoice</th><th>Customer</th><th>Outstanding</th><th>Status</th><th>Evidence</th></tr></thead><tbody>${invoices || "<tr><td colspan='5'>No invoices.</td></tr>"}</tbody></table></div>
+      <h3>Exceptions and unmatched payments</h3>
+      <ul>${exceptions || "<li>No exceptions identified in supplied records.</li>"}</ul>
+      <p class="fine">Verification method: ${escapeHtml(a.verification.method)}. This is a source-record assessment, not bank settlement confirmation.</p>
+    `;
+  } catch (error) {
+    output.innerHTML = `<p class="error">${escapeHtml(error.message)}</p>`;
+  }
 });
-request("/api/operations/receivables/latest").then(data => render(data.assessment)).catch(error => { output.textContent = error.message; });
+
+$("#receivables-plan-form")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = new FormData(event.currentTarget);
+  const output = $("#receivables-plan-result");
+  output.innerHTML = "<p>Optimising work queue…</p>";
+  try {
+    const result = await post("/api/operations/receivables/prioritise", {
+      budgetUnits: Number(form.get("budgetUnits")),
+      candidates: parseJson(form.get("candidates"), "Candidates"),
+      maxRisk: 0.5,
+      availablePermissions: [],
+    });
+    const p = result.plan;
+    output.innerHTML = `
+      <h3>Priority plan ${escapeHtml(p.id)}</h3>
+      <p><b>Method:</b> ${escapeHtml(p.method)} · <b>Effort used:</b> ${p.usedUnits}/${p.budgetUnits} · <b>Objective value:</b> ${p.objectiveValueMinor}</p>
+      <h4>Selected work</h4>
+      <ul>${p.selected.map(item => `<li><b>${escapeHtml(item.id)}</b> · expected recovery assumption ${escapeHtml(item.expectedRecoveryMinor)} minor units · confidence ${item.confidence} · effort ${item.effortUnits}</li>`).join("") || "<li>No eligible work selected.</li>"}</ul>
+      <h4>Deferred</h4>
+      <ul>${p.deferred.map(item => `<li>${escapeHtml(item.id)} · ${escapeHtml(item.reason)}</li>`).join("") || "<li>None.</li>"}</ul>
+      <h4>Excluded</h4>
+      <ul>${p.excluded.map(item => `<li>${escapeHtml(item.id)} · ${escapeHtml(item.reason)}</li>`).join("") || "<li>None.</li>"}</ul>
+      <p class="fine">Planning output only. No customer contact, payment, ledger update or other external action was performed. Expected recovery is an operator-supplied assumption.</p>
+    `;
+  } catch (error) {
+    output.innerHTML = `<p class="error">${escapeHtml(error.message)}</p>`;
+  }
+});

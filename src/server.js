@@ -9,6 +9,7 @@ import { advanceResponsibility } from "./core/controller.js";
 import { requirementsCsv, proposalHtml } from "./core/export.js";
 import { sendProposalEmail, validateEmail, proposalContentHash } from "./core/delivery.js";
 import { assessReceivables } from "./core/operations.js";
+import { optimiseReceivablesQueue } from "./core/receivables-optimiser.js";
 
 const root = resolve(fileURLToPath(new URL("../public", import.meta.url)));
 const store = new JsonStore(process.env.SESHA_DATA_DIR || resolve(".sesha-data"));
@@ -31,7 +32,7 @@ function safeId(value) { return typeof value === "string" && /^[a-f0-9-]{36}$/i.
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://localhost");
-    if (req.method === "GET" && url.pathname === "/api/health") return json(res, 200, { ok: true, service: "sesha-uno", persistence: "local-json", mode: "local-development", modelProviderConfigured: Boolean(process.env.SESHA_MODEL_BASE_URL && process.env.SESHA_MODEL_API_KEY && process.env.SESHA_MODEL_NAME), emailDeliveryConfigured: Boolean(process.env.SESHA_EMAIL_API_KEY && process.env.SESHA_EMAIL_FROM) });
+    if (req.method === "GET" && url.pathname === "/api/health") return json(res, 200, { ok: true, service: "sesha", persistence: "local-json", mode: "local-development", modelProviderConfigured: Boolean(process.env.SESHA_MODEL_BASE_URL && process.env.SESHA_MODEL_API_KEY && process.env.SESHA_MODEL_NAME), emailDeliveryConfigured: Boolean(process.env.SESHA_EMAIL_API_KEY && process.env.SESHA_EMAIL_FROM) });
     if (req.method === "GET" && url.pathname === "/api/operations/receivables/latest") {
       const assessments = (await store.listReceivablesAssessments()).slice(0, 1);
       return json(res, 200, { assessment: assessments[0] || null });
@@ -41,6 +42,18 @@ const server = createServer(async (req, res) => {
       const assessment = assessReceivables({ invoices: input.invoices, payments: input.payments, asOf: input.asOf });
       await store.addReceivablesAssessment(assessment);
       return json(res, 201, { assessment });
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/operations/receivables/plans/latest") {
+      const plans = (await store.listReceivablesPlans()).slice(0, 1);
+      return json(res, 200, { plan: plans[0] || null });
+    }
+    if (req.method === "POST" && url.pathname === "/api/operations/receivables/prioritise") {
+      const input = await body(req);
+      const result = optimiseReceivablesQueue(input);
+      const plan = { id: randomUUID(), type: "receivables_priority_plan", createdAt: new Date().toISOString(), ...result };
+      await store.addReceivablesPlan(plan);
+      return json(res, 201, { plan });
     }
 
     if (req.method === "GET" && url.pathname === "/api/responsibilities") return json(res, 200, { responsibilities: await store.listResponsibilities() });
@@ -199,7 +212,7 @@ server.requestTimeout = 30_000;
 server.headersTimeout = 35_000;
 server.keepAliveTimeout = 5_000;
 server.listen(port, host, () => {
-  console.log(`Sesha Uno listening at http://${host}:${port}`);
+  console.log(`Sesha listening at http://${host}:${port}`);
 });
 
 for (const signal of ["SIGINT", "SIGTERM"]) {
