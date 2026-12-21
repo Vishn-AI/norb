@@ -27,3 +27,41 @@ test("Sesha delegates workspace review to model-free Vishn intelligence", async 
   assert.equal(review.work[0].status, "no_specialist");
   assert.equal(review.guardrails.external_models_used, false);
 });
+
+
+test("explicit Vishn execution advances Sesha internal proposal work and verifies the persisted postcondition", async () => {
+  const { mkdtemp, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { JsonStore } = await import("../src/core/store.js");
+  const { createResponsibility } = await import("../src/core/responsibility.js");
+  const directory = await mkdtemp(join(tmpdir(), "sesha-vishn-execution-"));
+  try {
+    const store = new JsonStore(directory);
+    await store.init();
+    const responsibility = {
+      ...createResponsibility({ title: "Prepare clinic proposal", objective: "Prepare a verified website redesign proposal." }),
+      type: "client_proposal",
+      input: {
+        clientName: "Example Clinic",
+        clientRequest: "We need a website redesign for our clinic. It should improve patient enquiries. Launch before 2027-02-01. Our goal is to increase enquiries.",
+        businessProfile: {
+          name: "North Studio",
+          services: "Website design and development",
+          approvedPricing: "Fixed fee: USD 4,000, subject to signed scope.",
+          deliveryCapacity: "Six weeks after signed approval."
+        }
+      }
+    };
+    await store.createResponsibility(responsibility);
+    const review = await reviewResponsibilities(store, { execute: true, now: "2026-12-21T12:00:00.000Z" });
+    assert.equal(review.engine, "vishn-independent-intelligence");
+    assert.equal(review.work[0].status, "verified");
+    const persisted = await store.getResponsibility(responsibility.id);
+    assert.equal(persisted.currentState.stage, "proposal_prepared");
+    assert.equal(persisted.verification.passed, true);
+    assert.equal((await store.listAssets()).length, 1);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
