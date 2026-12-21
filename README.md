@@ -7,6 +7,7 @@ Sesha is Vishn's operational responsibility system. Its unit of work is a persis
 Requires Node.js 20 or newer.
 
 ```bash
+npm install
 npm test
 npm run check
 npm start
@@ -34,7 +35,7 @@ Open `http://127.0.0.1:4177`. Local state is stored in `.sesha-data/state.json` 
 - Each worker receives a deterministic idempotency key. Integrations must honor it to deduplicate retries after a process interruption.
 - External tasks require task-specific approval. Planning never grants authority to execute.
 
-The planner, specialist runtime and shared intelligence review are separate foundations. They are not yet connected to a general-purpose autonomous scheduler, persistent event watcher or live integration registry.
+The process-level scheduler now invokes the shared Vishn intelligence cycle against persisted Sesha state. Vishn selects eligible internal proposal work, calls the registered specialist and verifies the resulting postcondition. The scheduler wakes on new responsibilities and periodically while the Node process is running. External actions remain outside this autonomous cycle and require explicit approval.
 
 ## Receivables operations API
 
@@ -62,7 +63,9 @@ Configure `SESHA_EMAIL_API_KEY` and `SESHA_EMAIL_FROM` to enable Resend. A user 
 
 - Local JSON persistence is not a distributed transactional database.
 - No production identity, tenant isolation, role-based access control or security review.
-- No general-purpose autonomous scheduler, event ingestion or autonomous follow-up.
+- No general-purpose workflow discovery or execution beyond the registered client-proposal workflow.
+- No external event ingestion, accounting/CRM/ERP connectors or autonomous follow-up.
+- The scheduler runs only while the Node process is alive; no always-on production backend deployment or process supervisor is configured.
 - No live CRM, accounting, ERP, project-management or communication integrations.
 - Live email delivery is not configured or verified in this environment.
 - No independently validated commercial performance benchmark.
