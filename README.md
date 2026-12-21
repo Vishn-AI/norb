@@ -44,7 +44,7 @@ Sesha now includes a deterministic receivables assessment endpoint:
 - `GET /api/operations/receivables/latest` returns the latest persisted assessment.
 - Amounts are integer minor units (for example, paise or cents), with an explicit three-letter currency.
 - Payments are allocated only when an explicit invoice ID, customer ID and currency agree. Missing references and mismatches become exceptions, never guessed matches.
-- Results include invoice-level outstanding balances, overdue totals, unmatched payments, exceptions and source-record evidence references.
+- Results include invoice-level outstanding balances, overdue totals, unmatched payments, exceptions and source-record evidence references. CSV imports preserve explicit invoice references and never infer missing allocations.
 
 This is a bounded reconciliation control, not a bank integration: it does not establish bank settlement or source completeness. Source data must be supplied by an authorised operator or future connector.
 
