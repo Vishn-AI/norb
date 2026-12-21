@@ -74,7 +74,7 @@ test("proposal generator retains supplied approved pricing without fabricating t
 
 
 test("responsibility controller advances intake once and is idempotent on repeat", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "norbert-controller-"));
+  const directory = await mkdtemp(join(tmpdir(), "sesha-controller-"));
   try {
     const store = new JsonStore(directory);
     await store.init();
@@ -103,7 +103,7 @@ test("responsibility controller advances intake once and is idempotent on repeat
 });
 
 test("controller refuses unknown responsibility without running a worker", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "norbert-controller-"));
+  const directory = await mkdtemp(join(tmpdir(), "sesha-controller-"));
   try {
     const store = new JsonStore(directory);
     await store.init();
@@ -117,7 +117,7 @@ test("controller refuses unknown responsibility without running a worker", async
 test("inference fallback extracts requirements with exact source provenance", async () => {
   const request = "We need a website redesign. It should improve customer enquiries.";
   const result = await analyseClientRequest(request, {});
-  assert.equal(result.engine, "deterministic_fallback");
+  assert.equal(result.engine, "vishn_deterministic_requirement_engine");
   assert.ok(!result.missingInformation.includes("Business objective and success measure"));
   assert.ok(result.requirements.length >= 2);
   for (const requirement of result.requirements) {
@@ -126,27 +126,29 @@ test("inference fallback extracts requirements with exact source provenance", as
   }
 });
 
-test("model inference rejects unsupported source quotations", async () => {
+test("model provider configuration is ignored and no inference request is made", async () => {
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () => new Response(JSON.stringify({
-    choices: [{ message: { content: JSON.stringify({
-      requirements: [{ text: "Unsupported claim", category: "deliverable", sourceQuote: "not in request" }],
-      missingInformation: []
-    }) } }]
-  }), { status: 200, headers: { "content-type": "application/json" } });
+  let calls = 0;
+  globalThis.fetch = async () => { calls += 1; throw new Error("Network inference must not run."); };
   try {
-    await assert.rejects(() => analyseClientRequest("We need a website redesign for our clinic.", {
-      NORBERT_MODEL_BASE_URL: "https://provider.example/v1",
-      NORBERT_MODEL_API_KEY: "test-key",
-      NORBERT_MODEL_NAME: "test-model"
-    }), /exact source quote/);
+    const result = await analyseClientRequest("We need a website redesign for our clinic.", {
+      SESHA_MODEL_BASE_URL: "https://provider.example/v1",
+      SESHA_MODEL_API_KEY: "test-key",
+      SESHA_MODEL_NAME: "test-model"
+    });
+    assert.equal(result.model_used, false);
+    assert.equal(result.engine, "vishn_deterministic_requirement_engine");
+    assert.equal(calls, 0);
+    for (const requirement of result.requirements) {
+      assert.ok("We need a website redesign for our clinic.".includes(requirement.sourceQuote));
+    }
   } finally {
     globalThis.fetch = originalFetch;
   }
 });
 
 test("controller persists analysis metadata and returns it on repeat", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "norbert-analysis-"));
+  const directory = await mkdtemp(join(tmpdir(), "sesha-analysis-"));
   try {
     const store = new JsonStore(directory);
     await store.init();
@@ -157,7 +159,7 @@ test("controller persists analysis metadata and returns it on repeat", async () 
     };
     await store.createResponsibility(responsibility);
     const first = await advanceResponsibility(store, responsibility.id);
-    assert.equal(first.responsibility.inferenceEngine, "deterministic_fallback");
+    assert.equal(first.responsibility.inferenceEngine, "vishn_deterministic_requirement_engine");
     assert.ok(first.responsibility.extraction.requirements.length > 0);
     const second = await advanceResponsibility(store, responsibility.id);
     assert.ok(second.extraction.requirements.length > 0);
@@ -216,7 +218,7 @@ test("delivery records provider acceptance and uses an idempotency key", async (
     const delivery = await sendProposalEmail({
       asset: { id: "asset-1", title: "Proposal", content: "Draft" },
       recipient: "client@example.com", apiKey: "test-key",
-      from: "Norbert <ops@example.com>", idempotencyKey: "responsibility-asset"
+      from: "Sesha <ops@example.com>", idempotencyKey: "responsibility-asset"
     });
     assert.equal(delivery.providerStatus, "accepted");
     assert.equal(delivery.providerMessageId, "email-provider-123");
@@ -229,7 +231,7 @@ test("delivery records provider acceptance and uses an idempotency key", async (
 
 
 test("failed specialist work is visible and can be retried", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "norbert-retry-"));
+  const directory = await mkdtemp(join(tmpdir(), "sesha-retry-"));
   const originalFetch = globalThis.fetch;
   const oldBase = process.env.NORBERT_MODEL_BASE_URL;
   const oldKey = process.env.NORBERT_MODEL_API_KEY;
@@ -289,7 +291,7 @@ test("proposal verifier checks provenance, structure, pricing and approval bound
 
 
 test("HTTP customer journey creates, advances, exports and gates delivery", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "norbert-http-"));
+  const directory = await mkdtemp(join(tmpdir(), "sesha-http-"));
   const reservation = createServer();
   await new Promise(resolve => reservation.listen(0, "127.0.0.1", resolve));
   const port = reservation.address().port;
