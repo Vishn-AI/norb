@@ -17,7 +17,8 @@ const parseJson = (value, label) => {
   catch { throw new Error(`${label} must contain valid JSON.`); }
 };
 const money = (minor, currency) => {
-  const amount = (minor / 100).toFixed(2);
+  const digits = new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits;
+  const amount = new Intl.NumberFormat("en", { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(minor / (10 ** digits));
   return `${currency} ${amount}`;
 };
 
