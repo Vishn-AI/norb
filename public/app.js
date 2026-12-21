@@ -78,6 +78,6 @@ $("#prompt").addEventListener("input",()=>{$("#prompt").style.height="auto";$("#
 $("#new-task").addEventListener("click",newTask);$("#activity-link").addEventListener("click",()=>showActivity().catch(e=>message("assistant",e.message)));$("#workspace-link").addEventListener("click",newTask);$("#refresh-link").addEventListener("click",()=>Promise.all([refreshRecent(),refreshRuntime()]));
 $("#open-sidebar").addEventListener("click",()=>$("#sidebar").classList.add("open"));$("#close-sidebar").addEventListener("click",()=>$("#sidebar").classList.remove("open"));
 document.querySelectorAll(".suggestion").forEach(b=>b.addEventListener("click",()=>submitPrompt(b.dataset.prompt)));
-$("#attach-button").addEventListener("click",()=>message("assistant","Source-file attachment is not yet connected to this operational intake. Paste the relevant source text into the composer. This limitation is visible rather than simulated."));
+$("#attach-button").addEventListener("click",()=>$("#source-dock").classList.toggle("open"));
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();newTask();}});
 refreshRecent().catch(e=>message("assistant",e.message));refreshRuntime();setInterval(()=>{refreshRuntime();refreshRecent().catch(()=>{});},15000);
