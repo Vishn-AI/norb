@@ -103,7 +103,7 @@ $("#intelligence-run").addEventListener("click", async () => {
   button.disabled = true;
   output.innerHTML = "<p>Vishn is evaluating the persisted operating state…</p>";
   try {
-    const response = await api("/api/intelligence/review");
+    const response = await api("/api/intelligence/review", { method: "POST", body: "{}" });
     const review = response.review;
     const selected = review.decision.selected || [];
     const math = review.decision.mathematical_assessment;
@@ -118,7 +118,7 @@ $("#intelligence-run").addEventListener("click", async () => {
       <p class="fine">Reliability updates use verified outcomes only. These are bounded mathematical estimates, not general intelligence claims.</p>
       <h3>Execution readiness</h3>
       <ul>${review.work.map(item => `<li><b>${esc(item.title)}</b> — ${esc(item.status.replaceAll("_", " "))}${item.specialist_available ? "" : " (no registered specialist for this capability)"}</li>`).join("") || "<li>No work selected.</li>"}</ul>
-      <p class="fine">This review is a decision output, not proof of completed work. Sesha did not execute external actions.</p>
+      <p class="fine">This review is a decision output, not proof of completed work. Sesha did not execute external actions. Its registered internal proposal workflow may have advanced and verified work.</p>
     `;
   } catch (error) {
     output.innerHTML = `<p class="error">${esc(error.message)}</p>`;
