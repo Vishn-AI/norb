@@ -11,10 +11,12 @@ import { sendProposalEmail, validateEmail, proposalContentHash } from "./core/de
 import { assessReceivables } from "./core/operations.js";
 import { optimiseReceivablesQueue } from "./core/receivables-optimiser.js";
 import { reviewResponsibilities } from "./core/intelligence.js";
+import { startAutonomousRuntime } from "./core/scheduler.js";
 
 const root = resolve(fileURLToPath(new URL("../public", import.meta.url)));
-const store = new JsonStore(process.env.SESHA_DATA_DIR || resolve(".sesha-data"));
+const store = new JsonStore(process.env.SESHA_DATA_DIR || process.env.NORBERT_DATA_DIR || resolve(".sesha-data"));
 await store.init();
+const runtime = startAutonomousRuntime(store);
 
 const json = (res, status, data) => {
   res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
@@ -33,7 +35,8 @@ function safeId(value) { return typeof value === "string" && /^[a-f0-9-]{36}$/i.
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://localhost");
-    if (req.method === "GET" && url.pathname === "/api/health") return json(res, 200, { ok: true, service: "sesha", persistence: "local-json", mode: "local-development", modelFree: true, intelligenceEngine: "vishn-independent-intelligence", emailDeliveryConfigured: Boolean(process.env.SESHA_EMAIL_API_KEY && process.env.SESHA_EMAIL_FROM) });
+    if (req.method === "GET" && url.pathname === "/api/health") return json(res, 200, { ok: true, service: "sesha", persistence: "local-json", mode: "vishn_intelligence_autonomy", modelFree: true, intelligenceEngine: "vishn-independent-intelligence", emailDeliveryConfigured: Boolean(process.env.SESHA_EMAIL_API_KEY && process.env.SESHA_EMAIL_FROM) });
+    if (req.method === "GET" && url.pathname === "/api/runtime/status") return json(res, 200, runtime.status());
     if (req.method === "POST" && url.pathname === "/api/intelligence/review") {
       const review = await reviewResponsibilities(store, { execute: true });
       return json(res, 200, { review });
@@ -110,8 +113,10 @@ const server = createServer(async (req, res) => {
       });
       const withInput = { ...responsibility, input: { clientName: input.clientName || "", clientRequest: input.clientRequest || "", businessProfile: input.businessProfile || {} } };
       if (typeof withInput.input.clientRequest !== "string" || withInput.input.clientRequest.trim().length < 30) return json(res, 400, { error: "clientRequest must contain at least 30 characters." });
+      if (!/(proposal|quote|estimate|client request|website|redesign|scope of work)/i.test(withInput.input.clientRequest)) return json(res, 422, { error: "This runtime currently supports client-proposal responsibilities. Other business operations are not yet registered as executable workflows." });
       await store.createResponsibility(withInput);
-      return json(res, 201, { responsibility: withInput });
+      void runtime.wake();
+      return json(res, 201, { responsibility: withInput, execution: "scheduled" });
     }
 
     const reviseMatch = url.pathname.match(/^\/api\/responsibilities\/([a-f0-9-]{36})\/revise$/i);

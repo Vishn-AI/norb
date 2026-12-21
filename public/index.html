@@ -1,81 +1,72 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Sesha — operational responsibility workbench">
-  <title>Sesha — Business Operations</title><link rel="stylesheet" href="/app.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f8f8f7">
+  <meta name="description" content="Sesha — operational intelligence for business work.">
+  <title>Sesha</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;550;600;650;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/app.css">
 </head>
 <body>
-  <aside class="sidebar" aria-label="Sesha workspace navigation">
-    <a class="sidebar-brand" href="/" aria-label="Sesha home"><span class="brand-mark">S</span><span class="brand-name">Sesha</span></a>
-    <p class="sidebar-label">Workspace</p>
-    <nav class="side-nav">
-      <a class="active" href="#overview"><span class="nav-glyph">⌂</span>Overview</a>
-      <a href="#responsibilities"><span class="nav-glyph">◷</span>Responsibilities</a>
-      <a href="#intelligence"><span class="nav-glyph">✳</span>Intelligence</a>
-      <a href="#receivables-workbench"><span class="nav-glyph">↗</span>Receivables</a>
-      <a href="#activity"><span class="nav-glyph">≡</span>Activity</a>
-    </nav>
-    <div class="sidebar-bottom"><strong>Vishn Intelligence</strong>Shared operating intelligence · Local runtime</div>
-  </aside>
-  <header class="top"><a class="brand" href="/">Workspace</a><span class="product">BUSINESS OPERATIONS</span><span class="status"><i></i> LOCAL WORKSPACE</span></header>
-  <main>
-    <section class="intro" id="overview"><p class="eyebrow">VISHN INTELLIGENCE / SESHA</p><h1>Work should move.<br>Responsibility should remain.</h1><p class="lede">Sesha turns business obligations into tracked work. It preserves the source, exposes what is missing, prepares deliverables and keeps execution accountable.</p></section>
-    <section class="layout">
-      <form id="intake" class="panel intake">
-        <div class="panel-head"><div><p class="eyebrow">NEW RESPONSIBILITY</p><h2>Client proposal</h2></div><span class="step">01 / INTAKE</span></div>
-        <label>Client name<input name="clientName" placeholder="Acme Studio" maxlength="160"></label>
-        <label>Client request<textarea name="clientRequest" required minlength="30" rows="7" placeholder="Paste the client's actual request. Sesha will extract stated requirements and flag what is missing."></textarea></label>
-        <div class="subgrid"><label>Your business name<input name="businessName" placeholder="Your company"></label><label>Approved pricing<input name="pricing" placeholder="Optional — never invented"></label></div>
-        <label>Services you can provide<input name="services" placeholder="Your confirmed capabilities"></label>
-        <label>Delivery capacity / schedule<input name="capacity" placeholder="Only enter a schedule you can meet"></label>
-        <button class="primary" type="submit">Assign responsibility <span>→</span></button>
-        <p class="fine">Local development only. Do not enter confidential client data. No external messages are sent.</p>
-      </form>
-      <section class="panel board" id="responsibilities">
-        <div class="panel-head"><div><p class="eyebrow">OPERATIONAL STATE</p><h2>Responsibilities</h2></div><button id="refresh" class="quiet">Refresh ↻</button></div>
-        <div id="list" class="responsibility-list"><p class="empty">No responsibilities yet. Assign the first one.</p></div>
-      </section>
-    </section>
-    <section class="panel summary-panel"><div class="panel-head"><div><p class="eyebrow">LIVE REPORT</p><h2>Operational state</h2></div><span class="step">PERSISTED RECORDS</span></div><div id="operational-summary" class="summary-grid"><div><b>0</b><span>Responsibilities</span></div></div></section>
-    <section class="panel summary-panel" id="intelligence">
-      <div class="panel-head"><div><p class="eyebrow">VISHN / SHARED INTELLIGENCE</p><h2>Operating review</h2></div><span class="step">MODEL-FREE RUNTIME</span></div>
-      <p class="fine">Vishn evaluates the current responsibility state, selects evidence-backed priorities and reports where specialist execution is available. No chatbot or external language model is used.</p>
-      <button id="intelligence-run" class="secondary" type="button">Run operating review →</button>
-      <div id="intelligence-result" class="result-block" aria-live="polite"><p class="empty">No review has been run in this session.</p></div>
-    </section>
-    <section id="detail" class="panel detail hidden">
-      <div class="panel-head"><div><p class="eyebrow">RESPONSIBILITY RECORD</p><h2 id="detail-title">—</h2></div><span id="detail-status" class="badge">—</span></div>
-      <p id="detail-objective" class="detail-objective"></p>
-      <div class="actions"><button id="advance" class="primary">Advance work →</button><button id="approve" class="secondary" disabled>Approve external delivery</button></div>
-      <div id="detail-body"></div>
-    </section>
-    <section class="panel summary-panel" id="activity"><div class="panel-head"><div><p class="eyebrow">ACTIVITY</p><h2>Recent operational changes</h2></div><a class="quiet" href="/api/activity" target="_blank" rel="noreferrer">View event record ↗</a></div><p class="fine">The activity endpoint exposes timestamped events recorded against responsibility histories.</p></section>
-    <section class="panel summary-panel" id="receivables-workbench">
-    <div class="panel-head"><div><p class="eyebrow">SESHA / OPERATIONS</p><h2>Receivables control</h2></div><span class="step">STAGE 1 · DEMONSTRATION</span></div>
-    <p class="fine">Use synthetic or authorised data only. Amounts are integer minor units (cents, paise, etc.). Each currency is assessed separately. This demonstration does not connect to a bank or prove settlement.</p>
-    <form id="receivables-assessment-form">
-      <label>Assessment date<input name="asOf" type="date" value="2026-12-21" required></label>
-      <label>Import invoices · CSV<input id="invoices-csv" type="file" accept=".csv,text/csv"><span class="fine">Required columns: id, customerId, amountMinor, currency, dueDate. CSV is parsed in this browser. <a href="/templates/invoices.csv" download>Download invoice template</a>.</span></label>
-      <label>Invoices · JSON<textarea name="invoices" rows="7" spellcheck="false" required>[{"id":"INV-1001","customerId":"CUS-01","amountMinor":125000,"currency":"USD","dueDate":"2026-12-01"},{"id":"INV-1002","customerId":"CUS-02","amountMinor":84000,"currency":"USD","dueDate":"2026-12-28"},{"id":"INV-1003","customerId":"CUS-03","amountMinor":56000,"currency":"EUR","dueDate":"2026-12-10"}]</textarea></label>
-      <label>Import payments · CSV<input id="payments-csv" type="file" accept=".csv,text/csv"><span class="fine">Required columns: id, customerId, amountMinor, currency, paidAt. Optional: invoiceId. <a href="/templates/payments.csv" download>Download payment template</a>.</span></label>
-      <label>Payments · JSON<textarea name="payments" rows="6" spellcheck="false" required>[{"id":"PAY-9001","invoiceId":"INV-1001","customerId":"CUS-01","amountMinor":25000,"currency":"USD","paidAt":"2026-12-12"},{"id":"PAY-9002","customerId":"CUS-03","amountMinor":10000,"currency":"EUR","paidAt":"2026-12-15"}]</textarea></label>
-      <button class="primary" type="submit">Assess receivables →</button>
-    </form>
-    <div id="receivables-result" class="result-block" aria-live="polite"><p class="empty">Run an assessment to inspect balances, exceptions and evidence.</p></div>
-    <div class="result-block">
-      <h3>Constrained work prioritisation</h3>
-      <p class="fine">The optimiser selects work within an effort budget. Expected recovery, confidence, urgency and risk are assumptions supplied by the operator; they are not predictions or guarantees.</p>
-      <form id="receivables-plan-form">
-        <label>Effort budget (units)<input name="budgetUnits" type="number" min="0" max="1000" step="1" value="5" required></label>
-        <label>Candidate work · JSON<textarea name="candidates" rows="7" spellcheck="false" required>[{"id":"INV-1001-follow-up","expectedRecoveryMinor":100000,"effortUnits":3,"confidence":0.7,"urgency":2,"risk":0.2},{"id":"INV-1003-investigate","expectedRecoveryMinor":46000,"effortUnits":2,"confidence":0.8,"urgency":3,"risk":0.3}]</textarea></label>
-        <button class="secondary" type="submit">Optimise work queue →</button>
-      </form>
-      <div id="receivables-plan-result" aria-live="polite"></div>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-top"><a class="brand" href="/">sesha<span>·</span></a><button class="icon-button close-sidebar" id="close-sidebar" aria-label="Close sidebar">×</button></div>
+    <button class="new-task" id="new-task"><span class="plus">＋</span> New task <span class="shortcut">Ctrl K</span></button>
+    <div class="side-section"><div class="side-label">WORKSPACE</div>
+      <button class="side-link selected" id="workspace-link"><span class="side-icon">◫</span> Operations</button>
+      <button class="side-link" id="activity-link"><span class="side-icon">◷</span> Activity</button>
+      <button class="side-link" id="refresh-link"><span class="side-icon">↻</span> Refresh state</button>
     </div>
-  </section>
-  <script type="module" src="/receivables.js"></script>
-  <footer><span>SESHA / BUSINESS OPERATIONS</span><span>Evidence before action. Verification before completion.</span></footer>
+    <div class="side-section recent-section"><div class="side-label">RECENT TASKS</div><div id="recent-list"><p class="sidebar-empty">Your tasks will appear here.</p></div></div>
+    <div class="sidebar-bottom">
+      <div class="runtime-card"><span class="runtime-dot" id="runtime-dot"></span><div><strong id="runtime-label">Checking runtime</strong><small id="runtime-detail">Connecting to Sesha</small></div></div>
+      <div class="sidebar-footer"><span>SESHA BY VISHN</span><a href="https://github.com/Vishn-AI/sesha" target="_blank" rel="noreferrer">Source ↗</a></div>
+    </div>
+  </aside>
+  <main class="main-panel">
+    <header class="chat-header">
+      <button class="icon-button open-sidebar" id="open-sidebar" aria-label="Open sidebar">☰</button>
+      <div class="header-product"><span>Sesha</span><span class="header-divider">/</span><span class="header-context">Business operations</span><span class="chevron">⌄</span></div>
+      <div class="header-right"><span class="workspace-tag"><i></i><span id="header-state">Connecting</span></span></div>
+    </header>
+    <section class="conversation" id="conversation">
+      <div class="welcome" id="welcome">
+        <div class="welcome-mark">s<span>·</span></div>
+        <h1>What needs<br>to get done?</h1>
+        <p>Give Sesha an operational responsibility. It will examine the supplied information, carry out eligible work, record its progress and verify what it produces.</p>
+        <div class="suggestions">
+          <button class="suggestion" data-prompt="Prepare a client proposal from this request: We need a website redesign for our clinic. It should improve patient enquiries, work well on mobile devices, and include a clear delivery plan."><span class="suggestion-icon">↗</span><span><strong>Prepare a client proposal</strong><small>Turn a client request into a checked working document</small></span><span class="suggestion-arrow">→</span></button>
+          <button class="suggestion" data-prompt="Review the operational responsibilities already recorded in this workspace and identify what is blocked, what needs attention, and what has been verified."><span class="suggestion-icon">◎</span><span><strong>Review operational state</strong><small>Inspect current work, blockers and recorded outcomes</small></span><span class="suggestion-arrow">→</span></button>
+        </div>
+        <div class="welcome-note">Sesha records what it has done. It does not present a draft as a completed business outcome.</div>
+      </div>
+      <div id="messages" class="chat-messages" aria-live="polite"></div>
+      <section class="task-panel hidden" id="task-panel">
+        <div class="task-heading"><div><div class="section-kicker">OPERATIONAL RESPONSIBILITY</div><h2 id="task-title">Task</h2><p id="task-objective"></p></div><span class="status-pill" id="task-status">ACTIVE</span></div>
+        <div class="task-progress" id="task-progress"></div>
+        <div class="task-columns">
+          <section class="task-section"><div class="section-kicker">WORK RECORD</div><h3>Execution history</h3><div id="operations-list"></div></section>
+          <section class="task-section"><div class="section-kicker">CURRENT POSITION</div><h3>What Sesha knows</h3><div id="task-findings"></div></section>
+        </div>
+        <section class="task-section asset-section" id="asset-section"><div class="section-kicker">OUTPUT</div><h3>Working document</h3><div id="asset-content"></div></section>
+        <section class="task-section" id="approval-section"></section>
+      </section>
+      <section class="activity-panel hidden" id="activity-panel"><div class="section-kicker">WORKSPACE RECORD</div><h2>Recent activity</h2><div id="activity-list"></div></section>
+    </section>
+    <div class="composer-wrap">
+      <div class="source-dock" id="source-dock"><div class="source-heading"><span>ADD OPERATIONAL RECORDS</span><button type="button" class="icon-button" id="close-sources" aria-label="Close source panel">×</button></div><label class="source-file"><span class="file-symbol">↥</span><span><strong>Invoices CSV</strong><small id="invoice-name">Choose invoice records</small></span><input id="invoice-file" type="file" accept=".csv,text/csv"></label><label class="source-file"><span class="file-symbol">↥</span><span><strong>Payments CSV</strong><small id="payment-name">Choose payment records</small></span><input id="payment-file" type="file" accept=".csv,text/csv"></label><label class="assessment-date">Assessment date <input id="as-of" type="date"></label><div class="source-bottom"><span id="source-status">CSV files are parsed in this browser.</span><button id="run-assessment" type="button" disabled>Assess records →</button></div><div class="template-links"><a href="/templates/invoices.csv" download>Invoice template</a><a href="/templates/payments.csv" download>Payment template</a></div></div>
+      <form class="composer" id="composer">
+        <button type="button" class="composer-add" id="attach-button" aria-label="Attach source information" title="Attach source text">＋</button>
+        <textarea id="prompt" rows="1" placeholder="Message Sesha…" aria-label="Message Sesha"></textarea>
+        <div class="composer-tools"><span class="composer-hint">Independent operational runtime</span><button class="send-button" id="send-button" type="submit" aria-label="Send message">↑</button></div>
+      </form>
+      <div class="composer-disclaimer">Review evidence and approve consequential external actions before they occur.</div>
+    </div>
   </main>
-  <script type="module" src="/app.js"></script>
+</div>
+<script type="module" src="/app.js"></script>
 </body></html>
