@@ -1,4 +1,5 @@
 import { randomUUID, createHash } from "node:crypto";
+import { evaluateConstitutionalAction } from "@vishn-ai/core";
 
 const activeOperations = new Map();
 
@@ -25,6 +26,17 @@ async function executeOnce({
   if (!responsibility) throw Object.assign(new Error("Responsibility not found."), { statusCode: 404 });
   const prior = (responsibility.operations ?? []).find(item => item.taskId === task.id && item.state === "succeeded");
   if (prior) return { operation: prior, replayed: true };
+
+  const actionType = typeof task.actionType === "string" && task.actionType.trim()
+    ? task.actionType.trim()
+    : task.external === true ? "external_connector_write" : "internal_task";
+  const constitutional = evaluateConstitutionalAction(
+    { type: actionType },
+    { knownActionType: actionType === "internal_task" || actionType === "external_connector_write" }
+  );
+  if (constitutional.decision !== "continue") {
+    throw Object.assign(new Error(constitutional.reason), { statusCode: 403, constitutionalRule: constitutional.rule });
+  }
 
   const worker = registry[task.workerId];
   if (!worker || typeof worker.run !== "function" || typeof worker.verify !== "function") throw new Error("A registered worker with run and verify functions is required.");
