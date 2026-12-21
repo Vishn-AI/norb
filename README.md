@@ -34,7 +34,7 @@ Open `http://127.0.0.1:4177`. Local state is stored in `.sesha-data/state.json` 
 - Each worker receives a deterministic idempotency key. Integrations must honor it to deduplicate retries after a process interruption.
 - External tasks require task-specific approval. Planning never grants authority to execute.
 
-These primitives are not yet wired into a general-purpose autonomous scheduler or a live integration registry.
+The planner, specialist runtime and shared intelligence review are separate foundations. They are not yet connected to a general-purpose autonomous scheduler, persistent event watcher or live integration registry.
 
 ## Receivables operations API
 
@@ -48,9 +48,11 @@ Sesha now includes a deterministic receivables assessment endpoint:
 
 This is a bounded reconciliation control, not a bank integration: it does not establish bank settlement or source completeness. Source data must be supplied by an authorised operator or future connector.
 
-## Model inference
+## Independent intelligence
 
-Configure `SESHA_MODEL_BASE_URL`, `SESHA_MODEL_API_KEY` and `SESHA_MODEL_NAME` to enable model-assisted extraction through an OpenAI-compatible endpoint. Without all three, Sesha uses a labelled deterministic fallback. Model requirements are accepted only when exact source quotations can be validated. Human review remains required.
+Sesha does not call chatbots, hosted language models or external inference APIs at runtime. Requirement extraction uses deterministic, source-grounded rules owned by Vishn. It preserves exact source quotations, labels the limits of rule-based extraction and exposes missing information rather than inventing it.
+
+`src/core/intelligence.js` delegates workspace review to the shared model-free Vishn intelligence core. It converts persisted responsibilities and their latest events into evidence-backed signals. The intelligence review can prioritise work; it cannot grant permissions or execute external actions.
 
 ## Email delivery
 
