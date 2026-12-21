@@ -1,5 +1,7 @@
 # Sesha public demonstration
 
+Public workspace: https://sesha.pages.dev
+
 This directory is a static, browser-only demonstration of Sesha's receivables operations workflow.
 
 ## Run
