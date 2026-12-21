@@ -1,96 +1,77 @@
-const $ = selector => document.querySelector(selector);
-let selectedId = null;
-let responsibilities = [];
 
+const $ = selector => document.querySelector(selector);
+let selectedId = null, busy = false, refreshHandle = null;
 async function api(path, options = {}) {
   const response = await fetch(path, { ...options, headers: { "content-type": "application/json", ...(options.headers || {}) } });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "Request failed.");
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Sesha could not complete that request.");
   return data;
 }
-const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[char]));
-
-async function refresh() {
-  const [data, report] = await Promise.all([api("/api/responsibilities"), api("/api/reports/summary")]);
-  responsibilities = data.responsibilities;
-  $("#list").innerHTML = responsibilities.length ? responsibilities.map(item => `
-    <article class="item" data-id="${esc(item.id)}"><strong>${esc(item.title)}</strong><small>${esc(item.type)} · Updated ${new Date(item.updatedAt).toLocaleString()}</small><small><span class="badge ${esc(item.status)}">${esc(item.status.replaceAll("_"," "))}</span> · ${item.events.length} recorded events</small></article>`).join("") : '<p class="empty">No responsibilities yet. Assign the first one.</p>';
-  document.querySelectorAll(".item").forEach(node => node.addEventListener("click", () => show(node.dataset.id)));
-  const counts = report.counts;
-  $("#operational-summary").innerHTML = `<div><b>${report.totalResponsibilities}</b><span>Responsibilities</span></div><div><b>${counts.active + counts.awaiting_approval}</b><span>In progress</span></div><div><b>${counts.blocked}</b><span>Blocked</span></div><div><b>${counts.completed}</b><span>Verified complete</span></div>`;
-  if (selectedId) await show(selectedId);
+const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const when = value => value ? new Date(value).toLocaleString([], {dateStyle:"medium",timeStyle:"short"}) : "—";
+function message(role, content) {
+  const node=document.createElement("div"); node.className="chat-message "+role;
+  node.innerHTML=role==="user"?'<div class="user-bubble">'+esc(content)+'</div>':'<div class="message-avatar">s</div><div class="message-body"><div class="assistant-label">SESHA</div><p>'+esc(content)+'</p></div>';
+  $("#messages").append(node); $("#welcome").classList.add("hidden"); $("#conversation").scrollTop=$("#conversation").scrollHeight;
 }
-
-async function show(id) {
-  selectedId = id;
-  const { responsibility: item, assets } = await api(`/api/responsibilities/${id}`);
-  $("#detail").classList.remove("hidden");
-  $("#detail-title").textContent = item.title;
-  $("#detail-status").textContent = item.status.replaceAll("_"," ");
-  $("#detail-status").className = "badge " + item.status;
-  $("#detail-objective").textContent = item.objective;
-  $("#approve").disabled = item.status !== "awaiting_approval";
-  $("#advance").disabled = ["completed", "failed", "cancelled"].includes(item.status);
-  const extraction = item.extraction;
-  const proposal = assets.find(asset => asset.type === "proposal_draft");
-  $("#detail-body").innerHTML = `
-    <div class="result-block"><h3>Current operational state</h3><pre class="asset">${esc(JSON.stringify(item.currentState, null, 2))}</pre><p>Inference: ${esc(item.inferenceEngine || "not run")}</p></div>
-    ${extraction ? `<div class="result-block"><h3>Requirements register</h3><ul>${extraction.requirements.map(req => `<li><b>${esc(req.id)}</b> — ${esc(req.text)} <small>(${esc(req.category || req.categories?.join(", "))})</small></li>`).join("")}</ul><p><b>Missing information:</b> ${extraction.missingInformation.length ? extraction.missingInformation.map(esc).join("; ") : "No missing fields detected by intake checks."}</p><p><b>Assessment:</b> ${esc(extraction.confidence)}</p><a class="secondary inline-link" href="/api/responsibilities/${id}/export/requirements.csv">Export requirements CSV</a></div>` : ""}
-    ${item.verification ? `<div class="result-block"><h3>Independent verification</h3><p>${item.verification.passed ? "All verification checks passed." : "Verification requires correction."}</p><ul>${item.verification.checks.map(check => `<li><b>${check.passed ? "PASS" : "FAIL"}</b> — ${esc(check.id)}: ${esc(check.detail)}</li>`).join("")}</ul></div>` : ""}
-    ${proposal ? `<div class="result-block"><h3>Proposal asset · v${proposal.version}</h3><p>${esc(proposal.title)} · editable Markdown source</p><div class="export-actions"><a class="secondary inline-link" href="/api/responsibilities/${id}/export/proposal.html">Download printable HTML / Save as PDF</a><button class="secondary" id="download-md">Download Markdown</button></div><pre class="asset">${esc(proposal.content)}</pre></div>` : ""}
-    ${item.status === "blocked" && !item.approval ? `<div class="result-block"><h3>Resolve missing business information</h3><p>Provide confirmed information, then Sesha will rebuild and version the proposal.</p><form id="revision-form"><label>Business name<input name="name" value="${esc(item.input.businessProfile?.name || "")}"></label><label>Confirmed services<input name="services" value="${esc(item.input.businessProfile?.services || "")}"></label><label>Approved pricing<input name="approvedPricing" value="${esc(item.input.businessProfile?.approvedPricing || "")}"></label><label>Confirmed delivery schedule<input name="deliveryCapacity" value="${esc(item.input.businessProfile?.deliveryCapacity || "")}"></label><button class="primary" type="submit">Update details and rebuild →</button></form></div>` : ""}
-    ${item.status === "awaiting_approval" ? `<div class="result-block"><h3>Authorize proposal delivery</h3><p>Enter the intended recipient. Approval is bound to this exact proposal version and recipient.</p><label>Recipient email<input id="delivery-recipient" type="email" required placeholder="client@example.com"></label></div>` : ""}
-    ${item.approval && !item.delivery ? `<div class="result-block"><h3>Approved for delivery</h3><p>Recipient: ${esc(item.approval.recipient)}. The proposal content is locked by a SHA-256 approval hash.</p><button class="primary" id="deliver">Send approved proposal →</button></div>` : ""}
-    ${item.delivery ? `<div class="result-block"><h3>Provider result</h3><p>${esc(item.delivery.provider)} accepted message ${esc(item.delivery.providerMessageId)} for ${esc(item.delivery.recipient)}. Provider acceptance is not proof of inbox delivery.</p></div>` : ""}
-    <div class="result-block"><h3>Activity history</h3><ul>${item.events.slice().reverse().map(event => `<li><b>${esc(event.type.replaceAll("_"," "))}</b> — ${esc(new Date(event.at).toLocaleString())}</li>`).join("")}</ul></div>
-    <div class="result-block"><h3>Desired outcome</h3><p>${esc(item.desiredState.description)}</p></div>
-    <div class="result-block"><h3>Execution boundary</h3><p>Proposal preparation runs locally. External email is sent only after explicit recipient and proposal-version approval and only when Resend credentials are configured. Provider acceptance does not prove inbox delivery.</p></div>`;
-  $("#revision-form")?.addEventListener("submit", async event => {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const businessProfile = Object.fromEntries(["name", "services", "approvedPricing", "deliveryCapacity"].map(key => [key, form.get(key)]));
-    try {
-      await api(`/api/responsibilities/${id}/revise`, { method: "POST", body: JSON.stringify({ businessProfile }) });
-      await refresh(); await show(id);
-    } catch (error) { alert(error.message); }
-  });
-  $("#deliver")?.addEventListener("click", async () => {
-    try { const result = await api(`/api/responsibilities/${id}/deliver`, { method: "POST", body: "{}" }); await refresh(); await show(id); alert(result.message); } catch (error) { alert(error.message); }
-  });
-  $("#download-md")?.addEventListener("click", () => {
-    const blob = new Blob([proposal.content], { type: "text/markdown" });
-    const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = "sesha-proposal.md"; link.click(); URL.revokeObjectURL(link.href);
-  });
+function setBusy(value){busy=value;$("#send-button").disabled=value;$("#send-button").textContent=value?"…":"↑";}
+function statusLabel(status){return String(status||"active").replaceAll("_"," ");}
+async function refreshRuntime(){
+  try{const h=await api("/api/runtime/status");$("#runtime-dot").classList.toggle("online",h.running);$("#runtime-label").textContent=h.running?"Runtime active":"Runtime unavailable";$("#runtime-detail").textContent=h.mode+" · "+h.intervalSeconds+"s cycle";$("#header-state").textContent=h.running?"Runtime active":"Unavailable";}
+  catch{$("#runtime-label").textContent="Runtime unavailable";$("#runtime-detail").textContent="Backend connection failed";$("#header-state").textContent="Disconnected";}
 }
-
-$("#intake").addEventListener("submit", async event => {
-  event.preventDefault();
-  const form = new FormData(event.currentTarget);
-  const payload = {
-    title: "Client proposal — " + (form.get("clientName") || "new client"),
-    clientName: form.get("clientName"),
-    clientRequest: form.get("clientRequest"),
-    businessProfile: { name: form.get("businessName"), approvedPricing: form.get("pricing"), services: form.get("services"), deliveryCapacity: form.get("capacity") }
-  };
-  try {
-    const data = await api("/api/responsibilities", { method: "POST", body: JSON.stringify(payload) });
-    await refresh(); await show(data.responsibility.id);
-  } catch (error) { alert(error.message); }
-});
-$("#refresh").addEventListener("click", () => refresh().catch(error => alert(error.message)));
-$("#advance").addEventListener("click", async () => {
-  if (!selectedId) return;
-  try {
-    const data = await api(`/api/responsibilities/${selectedId}/advance`, { method: "POST", body: "{}" });
-    await refresh(); await show(selectedId);
-    if (data.stopped === "no_eligible_worker") alert("No specialist is registered for the current responsibility state.");
-  } catch (error) { alert(error.message); }
-});
-$("#approve").addEventListener("click", async () => {
-  if (!selectedId) return;
-  try {
-    const data = await api(`/api/responsibilities/${selectedId}/approve`, { method: "POST", body: JSON.stringify({ recipient: $("#delivery-recipient")?.value || "" }) });
-    await refresh(); await show(selectedId); alert(data.message);
-  } catch (error) { alert(error.message); }
-});
-refresh().catch(error => { $("#list").textContent = error.message; });
+async function refreshRecent(){
+  const data=await api("/api/responsibilities"),items=data.responsibilities||[];
+  $("#recent-list").innerHTML=items.length?items.slice(0,18).map(item=>'<button class="recent-link '+(item.id===selectedId?"selected":"")+'" data-id="'+esc(item.id)+'"><span class="recent-dot"></span><span>'+esc(item.title)+'</span></button>').join(""):'<p class="sidebar-empty">No tasks yet.</p>';
+  document.querySelectorAll(".recent-link[data-id]").forEach(node=>node.addEventListener("click",()=>openTask(node.dataset.id)));
+  return items;
+}
+function renderTask(item,assets=[]){
+  $("#task-panel").classList.remove("hidden");$("#activity-panel").classList.add("hidden");$("#task-title").textContent=item.title;$("#task-objective").textContent=item.objective||"";$("#task-status").textContent=statusLabel(item.status);$("#task-status").className="status-pill "+item.status;
+  const order=["intake","requirements_extracted","proposal_prepared","approved_pending_delivery","provider_accepted","completed"],stage=item.currentState?.stage||"intake",index=Math.max(0,order.indexOf(stage));
+  $("#task-progress").innerHTML=order.slice(0,5).map((s,i)=>'<span class="progress-step '+(i<index?"done":i===index?"current":"")+'" title="'+esc(s.replaceAll("_"," "))+'"></span>').join("");
+  const ops=item.operations||[];
+  $("#operations-list").innerHTML=ops.length?ops.map(op=>'<div class="operation-row"><span class="operation-mark '+(op.state==="failed"?"failed":"")+'">'+(op.state==="failed"?"!":"✓")+'</span><div><strong>'+esc(op.workerId.replaceAll("_"," "))+'</strong><small>'+esc(op.state)+' · '+esc(when(op.finishedAt||op.startedAt))+'</small>'+(op.error?'<small>'+esc(op.error)+'</small>':'')+'</div></div>').join(""):'<p class="empty-note">Waiting for the runtime to execute this responsibility.</p>';
+  const findings=[],x=item.extraction;
+  if(x){findings.push('<p class="finding"><strong>'+x.requirements.length+'</strong> source-grounded requirements extracted.</p>');findings.push('<p class="finding"><strong>Missing information:</strong> '+esc(x.missingInformation.join("; ")||"No missing fields detected by intake checks.")+'</p>');findings.push('<p class="finding"><strong>Analysis:</strong> '+esc(item.inferenceEngine||x.engine||"Vishn deterministic requirement engine")+'</p>');}
+  if(item.verification){findings.push('<p class="finding"><strong>Verification:</strong> '+(item.verification.passed?"Passed":"Needs correction")+'</p>');findings.push(...item.verification.checks.map(c=>'<p class="finding">'+(c.passed?"✓":"!")+' '+esc(c.id)+': '+esc(c.detail)+'</p>'));}
+  if(item.currentState?.blocker)findings.push('<p class="finding"><strong>Blocker:</strong> '+esc(item.currentState.blocker)+'</p>');
+  $("#task-findings").innerHTML=findings.join("")||'<p class="empty-note">Evidence and findings will appear as work progresses.</p>';
+  const proposal=assets.find(a=>a.type==="proposal_draft");$("#asset-section").classList.toggle("hidden",!proposal);
+  if(proposal)$("#asset-content").innerHTML='<div class="asset-actions"><a class="action-link" href="/api/responsibilities/'+encodeURIComponent(item.id)+'/export/proposal.html">Download document</a><a class="action-link" href="/api/responsibilities/'+encodeURIComponent(item.id)+'/export/requirements.csv">Requirements CSV</a></div><pre class="asset-content">'+esc(proposal.content)+'</pre>';
+  const approval=$("#approval-section");
+  if(item.status==="awaiting_approval"){
+    approval.innerHTML='<div class="section-kicker">HUMAN CONTROL</div><h3>Approve external delivery</h3><p class="finding">Sesha has prepared and checked a proposal. It will not send anything without approval of the exact document and recipient.</p><form class="approval-form" id="approval-form"><label>Recipient email<input name="recipient" type="email" placeholder="client@example.com" required></label><button type="submit">Approve this version</button></form>';
+    $("#approval-form").addEventListener("submit",async event=>{event.preventDefault();try{await api("/api/responsibilities/"+item.id+"/approve",{method:"POST",body:JSON.stringify({recipient:new FormData(event.currentTarget).get("recipient")})});message("assistant","Approval recorded. No email has been sent. Delivery remains a separate action.");await openTask(item.id);}catch(error){message("assistant",error.message);}});
+  }else if(item.status==="blocked"){approval.innerHTML='<div class="section-kicker">NEXT STEP</div><h3>Business information is missing</h3><p class="finding">Sesha will not invent pricing, service scope or delivery capacity. Supply confirmed information before approval.</p>';}else approval.innerHTML="";
+}
+async function openTask(id){selectedId=id;const d=await api("/api/responsibilities/"+encodeURIComponent(id));renderTask(d.responsibility,d.assets||[]);await refreshRecent();$("#conversation").scrollTop=$("#conversation").scrollHeight;}
+async function showActivity(){
+  $("#welcome").classList.add("hidden");$("#task-panel").classList.add("hidden");$("#activity-panel").classList.remove("hidden");
+  const d=await api("/api/activity");$("#activity-list").innerHTML=(d.activity||[]).length?d.activity.slice(0,60).map(e=>'<div class="activity-row"><strong>'+esc(e.type.replaceAll("_"," "))+'</strong><small>'+esc(e.responsibilityTitle||"Workspace")+' · '+esc(when(e.at))+'</small><p>'+esc(JSON.stringify(e.details||{}))+'</p></div>').join(""):'<p class="empty-note">No operational events have been recorded.</p>';
+}
+async function reviewWorkspace(){
+  const [s,i]=await Promise.all([api("/api/reports/summary"),api("/api/intelligence/review")]),c=s.counts;
+  message("assistant","Workspace review: "+s.totalResponsibilities+" responsibilities recorded; "+c.active+" active, "+c.awaiting_approval+" awaiting approval, "+c.blocked+" blocked and "+c.completed+" completed. Vishn intelligence selected "+(i.review?.decision?.selected?.length??0)+" priority signals. Prioritisation does not itself resolve blocked work.");
+  await showActivity();
+}
+async function submitPrompt(raw){
+  const prompt=raw.trim();if(!prompt||busy)return;message("user",prompt);$("#prompt").value="";$("#prompt").style.height="auto";setBusy(true);
+  try{
+    if(/\b(review|summari[sz]e|status|what.*(active|blocked|happening)|operational state|activity)\b/i.test(prompt)){await reviewWorkspace();return;}
+    if(!/\b(proposal|quote|estimate|client request|website|redesign|scope of work)\b/i.test(prompt)){message("assistant","The connected runtime currently executes a bounded client-proposal workflow and reviews recorded responsibilities. It does not yet execute arbitrary business operations. Describe a client proposal or ask me to review the workspace.");return;}
+    const d=await api("/api/responsibilities",{method:"POST",body:JSON.stringify({title:"Client proposal · "+prompt.slice(0,54),clientName:"",clientRequest:prompt,businessProfile:{}})});
+    selectedId=d.responsibility.id;message("assistant","Responsibility recorded. The autonomous runtime is analysing the request, preparing a working proposal and checking it against the available evidence.");await refreshRecent();await openTask(selectedId);watchTask(selectedId);
+  }catch(error){message("assistant",error.message);}finally{setBusy(false);}
+}
+function watchTask(id){if(refreshHandle)clearInterval(refreshHandle);let n=0;refreshHandle=setInterval(async()=>{n++;try{await openTask(id);}catch{}if(n>=12){clearInterval(refreshHandle);refreshHandle=null;}},1800);}
+function newTask(){selectedId=null;$("#task-panel").classList.add("hidden");$("#activity-panel").classList.add("hidden");$("#messages").innerHTML="";$("#welcome").classList.remove("hidden");$("#prompt").focus();refreshRecent().catch(()=>{});}
+$("#composer").addEventListener("submit",e=>{e.preventDefault();submitPrompt($("#prompt").value);});
+$("#prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#composer").requestSubmit();}});
+$("#prompt").addEventListener("input",()=>{$("#prompt").style.height="auto";$("#prompt").style.height=Math.min($("#prompt").scrollHeight,140)+"px";});
+$("#new-task").addEventListener("click",newTask);$("#activity-link").addEventListener("click",()=>showActivity().catch(e=>message("assistant",e.message)));$("#workspace-link").addEventListener("click",newTask);$("#refresh-link").addEventListener("click",()=>Promise.all([refreshRecent(),refreshRuntime()]));
+$("#open-sidebar").addEventListener("click",()=>$("#sidebar").classList.add("open"));$("#close-sidebar").addEventListener("click",()=>$("#sidebar").classList.remove("open"));
+document.querySelectorAll(".suggestion").forEach(b=>b.addEventListener("click",()=>submitPrompt(b.dataset.prompt)));
+$("#attach-button").addEventListener("click",()=>message("assistant","Source-file attachment is not yet connected to this operational intake. Paste the relevant source text into the composer. This limitation is visible rather than simulated."));
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();newTask();}});
+refreshRecent().catch(e=>message("assistant",e.message));refreshRuntime();setInterval(()=>{refreshRuntime();refreshRecent().catch(()=>{});},15000);
