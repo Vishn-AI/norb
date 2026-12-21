@@ -1,0 +1,10 @@
+name = "sesha"
+compatibility_date = "2026-12-21"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = "public"
+
+[[d1_databases]]
+binding = "SESHA_DB"
+database_name = "REPLACE_WITH_AUTHORISED_DATABASE_NAME"
+database_id = "REPLACE_WITH_AUTHORISED_DATABASE_ID"
+migrations_dir = "migrations"
