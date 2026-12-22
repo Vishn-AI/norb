@@ -163,3 +163,83 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Conversation-first workspace */
+:root{--page:#faf9f6;--sidebar:#f2f1ec;--ink:#262621;--muted:#77766f;--faint:#a09f98;--line:#e7e5df;--accent:#bd684e;--sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+html,body{background:var(--page)}
+.app-shell{grid-template-columns:252px minmax(0,1fr);background:var(--page)}
+.sidebar{background:var(--sidebar);border-right:1px solid #e9e7e0;padding:17px 12px 12px}
+.sidebar-top{height:38px;margin:0 5px 23px;padding:0 3px}
+.brand{font-size:24px;letter-spacing:-1.5px;font-weight:650}
+.sidebar-toggle{font-size:20px;color:#89877f}
+.new-task{height:40px;border:1px solid #dedcd4;background:#faf9f6;border-radius:8px;font-size:12px;padding:0 10px;box-shadow:none}
+.new-task:hover{background:#fff;border-color:#c9c6bd}
+.new-task-icon{font-size:19px}
+.new-task kbd{font-size:9px;background:transparent;border:0;color:#a19f97}
+.side-section{margin-top:23px}
+.side-label{font-size:9px;letter-spacing:.1em;color:#96948b;padding:0 9px 8px}
+.side-link{height:34px;border-radius:7px;font-size:12px;padding:0 9px;color:#5f5e57}
+.side-link.selected,.recent-link.selected{background:#e7e5de;color:#292923}
+.side-link:hover,.recent-link:hover{background:#eae8e1}
+.search-link{margin-top:7px}
+.recent-section{margin-top:23px;min-height:0;overflow:auto}
+.recent-heading{padding:0 8px}
+.sidebar-empty{font-size:10px;color:#99978e;padding:4px 9px}
+.recent-link{font-size:11px;min-height:33px;border-radius:6px}
+.sidebar-bottom{margin-top:auto}
+.runtime-card{border-bottom:1px solid #e5e3dc;padding:11px 9px 13px}
+.runtime-card strong{font-size:10px}
+.runtime-card small{font-size:9px}
+.sidebar-account{width:100%;border:0;background:transparent;text-align:left;border-radius:8px;padding:11px 6px 3px;cursor:default}
+.sidebar-account:hover{background:#eae8e1}
+.account-avatar{border-radius:7px;background:#e1ded5;color:#5c584f}
+.main-panel{background:#faf9f6}
+.chat-header{height:52px;flex-basis:52px;background:rgba(250,249,246,.96);border-bottom:1px solid #eeece6;padding:0 25px}
+.header-product{font-size:12px}
+.header-product-name{font-weight:600}
+.header-context{color:#77766f}
+.workspace-tag{font-size:10px}
+.conversation{max-width:900px;padding:34px 48px 24px;scrollbar-color:#d8d6ce transparent}
+.welcome{max-width:660px;margin:clamp(55px,12vh,125px) auto 34px}
+.welcome-mark{width:34px;height:34px;border-radius:10px;background:#eae7df;color:#5d5a52;display:grid;place-items:center;font-size:19px;font-weight:600;margin-bottom:27px;letter-spacing:-1px}
+.welcome-mark span{color:var(--accent)}
+.welcome-eyebrow{display:none}
+.welcome h1{font-size:38px;line-height:1.2;letter-spacing:-1.75px;font-weight:500;color:#282822;margin:0 0 17px}
+.welcome h1 em{color:#8f8d84;font-weight:450}
+.welcome>p{max-width:555px;font-size:13px;line-height:1.8;color:#74736c;margin:0}
+.suggestions{grid-template-columns:1fr 1fr;gap:8px;margin-top:27px;max-width:620px}
+.suggestion{min-height:68px;border:1px solid #e7e5de;background:#fbfaf7;border-radius:9px;padding:10px 11px;gap:10px;transition:background .15s,border-color .15s}
+.suggestion:hover{background:#fff;border-color:#cfc9be;transform:none}
+.suggestion-icon{width:27px;height:27px;flex-basis:27px;border-radius:7px;background:#f0eee8;color:#8d654f;font-size:14px}
+.suggestion strong{font-size:10px;font-weight:600}
+.suggestion small{font-size:9px;color:#85837b}
+.suggestion-arrow{font-size:11px;color:#a7a49b}
+.welcome-note{font-size:9px;color:#96948c;margin-top:18px}
+.note-dot{background:#82927e}
+.chat-messages{max-width:690px;padding-top:15px}
+.chat-message{gap:13px;margin-bottom:26px}
+.message-avatar{background:#e9e6de;color:#94634c}
+.message-body{font-size:13px;line-height:1.8;color:#373730}
+.assistant-label{font-size:9px;color:#99968d;letter-spacing:.09em}
+.user-bubble{background:#eeece5;border-radius:14px 14px 4px 14px;font-size:12px;padding:10px 14px}
+.composer-wrap{width:min(740px,calc(100% - 56px));padding:8px 0 17px}
+.composer{display:block;border:1px solid #d9d7cf;border-radius:14px;background:#fff;padding:13px 14px 10px;box-shadow:0 4px 18px #302b2008}
+.composer:focus-within{border-color:#bdb7aa;box-shadow:0 4px 22px #302b2010}
+.composer textarea{display:block;width:100%;min-height:42px;max-height:170px;padding:2px 1px 8px;font-size:13px;line-height:1.6;color:#34342e}
+.composer textarea::placeholder{color:#a5a39b}
+.composer-bottom{width:100%;margin:0;padding:3px 0 0;display:flex;align-items:center;justify-content:space-between}
+.composer-left{display:flex;align-items:center;gap:9px}
+.composer-add{width:27px;height:27px;border:1px solid #e5e3dc;border-radius:7px;font-size:18px;color:#77756e}
+.composer-add:hover{background:#f3f1eb}
+.composer-hint{font-size:9px;color:#9a988f}
+.composer-actions{gap:11px}
+.composer-mode{font-size:9px;color:#77766f;border:1px solid #e8e6df;border-radius:6px;padding:5px 7px}
+.send-button{width:29px;height:29px;border-radius:8px;background:#292923;font-size:17px}
+.send-button:hover{background:#8f604c}
+.composer-disclaimer{font-size:9px;color:#9c9a91;margin-top:8px}
+.source-dock{background:#fff;border-color:#e3e0d8;box-shadow:0 12px 35px #24221b16}
+.task-panel,.activity-panel{max-width:760px}
+@media(max-width:900px){.app-shell{grid-template-columns:230px minmax(0,1fr)}.conversation{padding-left:30px;padding-right:30px}.welcome{margin-top:9vh}}
+@media(max-width:680px){.app-shell{display:block}.sidebar{position:fixed;inset:0 auto 0 0;width:280px;transform:translateX(-102%);transition:transform .2s ease;box-shadow:none}.sidebar.open{transform:translateX(0);box-shadow:12px 0 36px #24221b1c}.close-sidebar,.open-sidebar{display:grid}.sidebar-toggle{display:none}.main-panel{height:100dvh}.chat-header{padding:0 15px}.conversation{padding:25px 18px 20px}.welcome{margin:9vh auto 28px}.welcome h1{font-size:32px;letter-spacing:-1.35px}.welcome>p{font-size:12px}.suggestions{grid-template-columns:1fr;gap:7px}.suggestion{min-height:59px}.composer-wrap{width:calc(100% - 28px);padding-bottom:12px}.task-columns{grid-template-columns:1fr}.task-heading h2{font-size:20px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
