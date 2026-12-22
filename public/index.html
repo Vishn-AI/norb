@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f7f7f5">
-  <meta name="description" content="Sesha — operational intelligence for business work.">
+  <meta name="theme-color" content="#f4f3ee">
+  <meta name="description" content="Sesha is a business operations system, powered by Vishn intelligence.">
   <title>Sesha</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,28 +16,28 @@
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-top">
       <a class="brand" href="/" aria-label="Sesha home">sesha<span>·</span></a>
+      <button class="icon-button sidebar-toggle" id="sidebar-collapse" aria-label="Collapse sidebar" title="Collapse sidebar">‹</button>
       <button class="icon-button close-sidebar" id="close-sidebar" aria-label="Close sidebar">×</button>
-      <button class="icon-button sidebar-toggle" id="sidebar-collapse" aria-label="Collapse sidebar">☰</button>
     </div>
-    <button class="new-task" id="new-task"><span class="new-task-icon">＋</span><span>New task</span><kbd>Ctrl K</kbd></button>
-    <button class="side-link search-link" id="search-link"><span class="side-icon">⌕</span> Search</button>
-    <div class="side-section">
-      <div class="side-label">WORKSPACE</div>
-      <button class="side-link selected" id="workspace-link"><span class="side-icon">▤</span> Operations</button>
-      <button class="side-link" id="activity-link"><span class="side-icon">◷</span> Activity</button>
-      <button class="side-link" id="refresh-link"><span class="side-icon">↻</span> Refresh state</button>
-    </div>
-    <div class="side-section recent-section">
-      <div class="side-label">RECENT</div>
-      <div id="recent-list"><p class="sidebar-empty">Your tasks will appear here.</p></div>
+    <nav class="primary-nav" aria-label="Workspace">
+      <button class="new-task" id="new-task"><span class="new-task-icon">＋</span><span>New chat</span><kbd>⌘ K</kbd></button>
+      <button class="side-link search-link" id="search-link"><span class="side-icon">⌕</span> Search</button>
+      <div class="side-section">
+        <div class="side-label">WORKSPACE</div>
+        <button class="side-link selected" id="workspace-link"><span class="side-icon">▤</span> Operations</button>
+        <button class="side-link" id="activity-link"><span class="side-icon">◷</span> Activity</button>
+        <button class="side-link" id="refresh-link"><span class="side-icon">↻</span> Refresh state</button>
+      </div>
+    </nav>
+    <div class="recent-section">
+      <div class="recent-heading"><span class="side-label">RECENT</span></div>
+      <div id="recent-list"><p class="sidebar-empty">Your conversations will appear here.</p></div>
     </div>
     <div class="sidebar-bottom">
       <div class="runtime-card"><span class="runtime-dot" id="runtime-dot"></span><div><strong id="runtime-label">Checking runtime</strong><small id="runtime-detail">Connecting to Sesha</small></div></div>
-      <div class="sidebar-account">
-        <div class="account-avatar">S</div>
-        <div class="account-copy"><strong>Sesha workspace</strong><small>Vishn intelligence</small></div>
-        <span class="account-menu">···</span>
-      </div>
+      <button class="sidebar-account" type="button" aria-label="Sesha workspace">
+        <span class="account-avatar">S</span><span class="account-copy"><strong>Sesha workspace</strong><small>Vishn intelligence</small></span><span class="account-menu">···</span>
+      </button>
     </div>
   </aside>
 
@@ -50,21 +50,15 @@
 
     <section class="conversation" id="conversation">
       <div class="welcome" id="welcome">
-        <div class="welcome-eyebrow">SESHA · BUSINESS OPERATIONS</div>
-        <h1>What are we<br><em>working on?</em></h1>
-        <p>Describe the work. Sesha will organise the responsibility, examine the available evidence, and carry out the steps its permissions allow.</p>
+        <div class="welcome-mark" aria-hidden="true">s<span>·</span></div>
+        <h1>Good to see you.<br><em>What are we working on?</em></h1>
+        <p>Bring Sesha a business task, a decision or a set of operational records. It will work from the available evidence, keep track of progress and make clear what still needs your attention.</p>
         <div class="suggestions">
-          <button class="suggestion" data-prompt="Prepare a client proposal from this request: We need a website redesign for our clinic. It should improve patient enquiries, work well on mobile devices, and include a clear delivery plan.">
-            <span class="suggestion-icon">↗</span><span class="suggestion-copy"><strong>Prepare a client proposal</strong><small>Turn a client request into a checked document</small></span><span class="suggestion-arrow">↗</span>
-          </button>
-          <button class="suggestion" data-prompt="Review the operational responsibilities already recorded in this workspace and identify what is blocked, what needs attention, and what has been verified.">
-            <span class="suggestion-icon">◷</span><span class="suggestion-copy"><strong>Review operational state</strong><small>Find blockers, priorities and verified outcomes</small></span><span class="suggestion-arrow">↗</span>
-          </button>
-          <button class="suggestion" data-prompt="Review receivables and identify overdue invoices, unmatched payments and exceptions.">
-            <span class="suggestion-icon">▤</span><span class="suggestion-copy"><strong>Review receivables</strong><small>Reconcile records and surface exceptions</small></span><span class="suggestion-arrow">↗</span>
-          </button>
+          <button class="suggestion" data-prompt="Prepare a client proposal from this request: We need a website redesign for our clinic. It should improve patient enquiries, work well on mobile devices, and include a clear delivery plan."><span class="suggestion-icon">↗</span><span class="suggestion-copy"><strong>Prepare a client proposal</strong><small>Turn a client brief into a checked working document</small></span><span class="suggestion-arrow">↗</span></button>
+          <button class="suggestion" data-prompt="Review the operational responsibilities already recorded in this workspace and identify what is blocked, what needs attention, and what has been verified."><span class="suggestion-icon">◷</span><span class="suggestion-copy"><strong>Review operations</strong><small>See what is moving, blocked or needs attention</small></span><span class="suggestion-arrow">↗</span></button>
+          <button class="suggestion" data-prompt="Review receivables and identify overdue invoices, unmatched payments and exceptions."><span class="suggestion-icon">▤</span><span class="suggestion-copy"><strong>Review receivables</strong><small>Reconcile invoices and payment records</small></span><span class="suggestion-arrow">↗</span></button>
         </div>
-        <div class="welcome-note"><span class="note-dot"></span> Work is recorded with evidence. Consequential actions remain under human control.</div>
+        <div class="welcome-note"><span class="note-dot"></span> External actions require your approval. Results are shown with their evidence and limitations.</div>
       </div>
 
       <div id="messages" class="chat-messages" aria-live="polite"></div>
@@ -91,11 +85,13 @@
         <div class="template-links"><a href="/templates/invoices.csv" download>Invoice template</a><a href="/templates/payments.csv" download>Payment template</a></div>
       </div>
       <form class="composer" id="composer">
-        <button type="button" class="composer-add" id="attach-button" aria-label="Attach source information" title="Attach source records">＋</button>
         <textarea id="prompt" rows="1" placeholder="Message Sesha…" aria-label="Message Sesha"></textarea>
-        <div class="composer-bottom"><span class="composer-hint">Sesha · Operational intelligence</span><div class="composer-actions"><span class="composer-mode">Business operations <span>⌄</span></span><button class="send-button" id="send-button" type="submit" aria-label="Send message">↑</button></div></div>
+        <div class="composer-bottom">
+          <div class="composer-left"><button type="button" class="composer-add" id="attach-button" aria-label="Attach source information" title="Attach source records">＋</button><span class="composer-hint">Attach records or describe the work</span></div>
+          <div class="composer-actions"><span class="composer-mode">Operations <span>⌄</span></span><button class="send-button" id="send-button" type="submit" aria-label="Send message">↑</button></div>
+        </div>
       </form>
-      <div class="composer-disclaimer">Sesha can make mistakes. Review evidence before approving consequential actions.</div>
+      <div class="composer-disclaimer">Sesha can make mistakes. Check the evidence before approving consequential actions.</div>
     </div>
   </main>
 </div>
