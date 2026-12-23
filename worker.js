@@ -138,7 +138,14 @@ export default {
     const match=cookies.match(/(?:^|; )sesha_session=([a-f0-9-]{36})/i);
     const session=match?.[1]||randomUUID();
     const id=env.STATE.idFromName(session),stub=env.STATE.get(id);
-    const response=await stub.fetch(request);
+    let response;
+    try { response=await stub.fetch(request); }
+    catch(error) {
+      const message=String(error?.message||error);
+      if(/Exceeded allowed rows read or written in Durable Objects free tier/i.test(message)) {
+        response=json({error:"Persistent workspace storage has reached the account’s daily free-tier allowance. It resets at 00:00 UTC; Sesha will resume when the allowance resets."},503);
+      } else throw error;
+    }
     if(match)return response;
     const headers=new Headers(response.headers);
     headers.append("set-cookie","sesha_session="+session+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=31536000");
