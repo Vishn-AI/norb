@@ -67,14 +67,14 @@ test("Worker assigns separate Durable Object sessions and returns a secure sessi
     }
   };
   const runtimeEnv = { ...env, STATE: namespace };
-  const first = await worker.fetch(new Request("https://sesha.test/api/health"), runtimeEnv);
+  const first = await worker.fetch(new Request("https://sesha.test/api/responsibilities"), runtimeEnv);
   const cookie = first.headers.get("set-cookie");
   assert.match(cookie, /sesha_session=[a-f0-9-]{36}/i);
   assert.match(cookie, /HttpOnly/);
   assert.match(cookie, /Secure/);
-  const second = await worker.fetch(new Request("https://sesha.test/api/health", { headers: { cookie: cookie.split(";")[0] } }), runtimeEnv);
+  const second = await worker.fetch(new Request("https://sesha.test/api/responsibilities", { headers: { cookie: cookie.split(";")[0] } }), runtimeEnv);
   assert.equal(second.headers.get("set-cookie"), null);
-  const third = await worker.fetch(new Request("https://sesha.test/api/health"), runtimeEnv);
+  const third = await worker.fetch(new Request("https://sesha.test/api/responsibilities"), runtimeEnv);
   assert.equal(sessions.size, 2);
   assert.notEqual(third.headers.get("set-cookie")?.split(";")[0], cookie.split(";")[0]);
 });
@@ -90,7 +90,7 @@ test("read-only workspace requests do not create recurring alarms", async () => 
 
 test("public health check does not consume Durable Object storage", async () => {
   let namespaceCalls = 0;
-  const response = await worker.fetch(new Request("https://sesha.test/api/health"), {
+  const response = await worker.fetch(new Request("https://sesha.test/api/responsibilities"), {
     STATE: {
       idFromName() { namespaceCalls += 1; throw new Error("storage must not be touched by health checks"); },
       get() { namespaceCalls += 1; throw new Error("storage must not be touched by health checks"); }
