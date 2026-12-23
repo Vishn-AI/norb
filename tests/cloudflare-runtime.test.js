@@ -116,3 +116,18 @@ test("new responsibilities schedule one execution alarm", async () => {
   assert.equal(response.status, 201);
   assert.ok(await storage.getAlarm());
 });
+
+
+test("Cloudflare Worker exposes the native Vishn dialogue route", async () => {
+  const state = new SeshaState(context(), env);
+  const response = await state.fetch(new Request("https://sesha.test/api/intelligence/respond", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ message: "What is the workspace status?" })
+  }));
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.reply.engine, "vishn-independent-intelligence");
+  assert.equal(body.reply.mode, "model_free_native_dialogue");
+  assert.equal(body.reply.intent, "workspace_status");
+});
