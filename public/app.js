@@ -93,4 +93,4 @@ $("#open-sidebar").addEventListener("click",()=>$("#sidebar").classList.add("ope
 document.querySelectorAll(".suggestion").forEach(b=>b.addEventListener("click",()=>submitPrompt(b.dataset.prompt)));
 $("#attach-button").addEventListener("click",()=>$("#source-dock").classList.toggle("open"));
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();newTask();}});
-refreshRecent().catch(e=>message("assistant",e.message));refreshRuntime();setInterval(()=>{refreshRuntime();refreshRecent().catch(()=>{});},15000);
+refreshRecent().catch(e=>message("assistant",e.message));refreshRuntime();setInterval(()=>{refreshRuntime();refreshRecent().catch(()=>{});},60000);
