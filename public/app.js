@@ -12,7 +12,7 @@ const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;",
 const when = value => value ? new Date(value).toLocaleString([], {dateStyle:"medium",timeStyle:"short"}) : "—";
 function message(role, content) {
   const node=document.createElement("div"); node.className="chat-message "+role;
-  node.innerHTML=role==="user"?'<div class="user-bubble">'+esc(content)+'</div>':'<div class="message-avatar">s</div><div class="message-body"><div class="assistant-label">SESHA · VISHN INTELLIGENCE</div><p>'+esc(content)+'</p></div>';
+  node.innerHTML=role==="user"?'<div class="user-bubble">'+esc(content)+'</div>':'<div class="message-avatar"><img src="/sesha-mark.svg" alt=""></div><div class="message-body"><div class="assistant-label">SESHA</div><p>'+esc(content)+'</p></div>';
   $("#messages").append(node); $("#welcome").classList.add("hidden"); $("#conversation").scrollTop=$("#conversation").scrollHeight;
 }
 function showVishnReply(reply){const parts=[reply.answer];if(reply.suggested_next_step)parts.push("Next step: "+reply.suggested_next_step);if(reply.evidence?.length)parts.push("Evidence: "+reply.evidence.map(item=>item.ref).join(", "));if(reply.limitations?.length)parts.push("Limits: "+reply.limitations.join("; "));message("assistant",parts.join("\n\n"));}
