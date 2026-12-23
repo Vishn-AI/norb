@@ -83,7 +83,7 @@ async function submitPrompt(raw){
     selectedId=d.responsibility.id;message("assistant","Responsibility recorded. The autonomous runtime is analysing the request, preparing a working proposal and checking it against the available evidence.");await refreshRecent();await openTask(selectedId);watchTask(selectedId);
   }catch(error){message("assistant",error.message);}finally{setBusy(false);}
 }
-function watchTask(id){if(refreshHandle)clearInterval(refreshHandle);let n=0;refreshHandle=setInterval(async()=>{n++;try{await openTask(id);}catch{}if(n>=12){clearInterval(refreshHandle);refreshHandle=null;}},1800);}
+function watchTask(id){if(refreshHandle)clearInterval(refreshHandle);let n=0;refreshHandle=setInterval(async()=>{n++;try{await openTask(id);}catch{}if(n>=7){clearInterval(refreshHandle);refreshHandle=null;}},2000);}
 function newTask(){selectedId=null;$("#task-panel").classList.add("hidden");$("#activity-panel").classList.add("hidden");$("#messages").innerHTML="";$("#welcome").classList.remove("hidden");$("#prompt").focus();refreshRecent().catch(()=>{});}
 $("#composer").addEventListener("submit",e=>{e.preventDefault();submitPrompt($("#prompt").value);});
 $("#prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#composer").requestSubmit();}});
@@ -93,4 +93,4 @@ $("#open-sidebar").addEventListener("click",()=>$("#sidebar").classList.add("ope
 document.querySelectorAll(".suggestion").forEach(b=>b.addEventListener("click",()=>submitPrompt(b.dataset.prompt)));
 $("#attach-button").addEventListener("click",()=>$("#source-dock").classList.toggle("open"));
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();newTask();}});
-refreshRecent().catch(e=>message("assistant",e.message));refreshRuntime();setInterval(()=>{refreshRuntime();refreshRecent().catch(()=>{});},60000);
+refreshRecent().catch(e=>message("assistant",e.message));refreshRuntime();
