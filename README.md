@@ -1,6 +1,6 @@
 # Sesha Uno
 
-Sesha is Vishn's operational responsibility system. Its unit of work is a persistent responsibility, not a chat turn. The current product includes a local client-proposal workflow, a receivables reconciliation workbench, and a native dialogue endpoint backed by Vishn.
+Sesha is Vishn's operational responsibility system. Its unit of work is a persistent responsibility, not a chat turn. The current product includes a client-proposal workflow, a receivables review workbench, and a bounded native dialogue endpoint backed by Vishn. The Cloudflare Worker exposes `/api/intelligence/respond` for workspace and receivables questions.
 
 ## Run locally
 
