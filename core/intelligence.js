@@ -1,5 +1,4 @@
 import { runIntelligenceCycle } from "../engine/intelligence-cycle.js";
-import { respondToUser } from "@vishn-ai/core";
 import { advanceResponsibility } from "./controller.js";
 
 /**
@@ -242,19 +241,115 @@ export async function reviewReceivablesWithVishn(assessment) {
 
 
 /**
- * Bounded native dialogue over persisted Sesha records. This is not a hosted
- * language-model fallback; unsupported questions remain explicitly unsupported.
+ * Bounded, model-free dialogue over Sesha's persisted operational records.
+ * Unsupported questions remain unsupported; no language model is implied.
  */
 export async function respondInWorkspace(store, message) {
-  const [responsibilities, receivablesAssessments] = await Promise.all([
+  const text = typeof message === "string" ? message.trim() : "";
+  const base = {
+    engine: "vishn-independent-intelligence",
+    mode: "model_free_native_dialogue",
+    evidence: [],
+    limitations: [
+      "Answers are limited to records stored in this Sesha workspace.",
+      "A record review does not establish that an external system or bank has changed."
+    ]
+  };
+  if (!text) return { ...base, intent: "invalid_request", confidence: "limited", answer: "Describe the business records or responsibility you want to review." };
+
+  const [responsibilities, assessments] = await Promise.all([
     store.listResponsibilities(),
     store.listReceivablesAssessments()
   ]);
-  return respondToUser({
-    message,
-    context: {
-      responsibilities: responsibilities.slice(0, 500),
-      receivablesAssessments: receivablesAssessments.slice(0, 1)
-    }
-  });
+  const q = text.toLowerCase();
+  const assessment = assessments[0] || null;
+  const evidenceForResponsibilities = items => items.map(item => ({
+    ref: "responsibility:" + item.id,
+    type: "responsibility_record",
+    title: item.title,
+    status: item.status
+  }));
+  const amountLabel = invoice => String(invoice.outstandingMinor ?? 0) + " minor units " + String(invoice.currency || "");
+
+  if (/receivable|invoice|payment|outstanding balance|overdue balance/.test(q)) {
+    if (!assessment) return {
+      ...base,
+      intent: "receivables_unavailable",
+      confidence: "high",
+      answer: "There is no receivables assessment in this workspace yet. Add the invoice and payment records, then run an assessment. I cannot infer balances without those records.",
+      suggested_next_step: "Add invoice and payment CSV files in the source panel."
+    };
+    const overdue = (assessment.invoices || []).filter(item => ["overdue", "partially_paid_overdue"].includes(item.status));
+    const unmatched = assessment.unmatchedPayments || [];
+    const invoiceEvidence = (assessment.invoices || []).map(item => ({
+      ref: "invoice:" + item.invoiceId,
+      type: "receivables_assessment",
+      status: item.status
+    }));
+    const paymentEvidence = unmatched.map(item => ({
+      ref: "payment:" + item.paymentId,
+      type: "unmatched_payment",
+      reason: item.reason
+    }));
+    if (/unmatched|unallocated/.test(q)) return {
+      ...base,
+      intent: "unmatched_payments",
+      confidence: "high",
+      answer: unmatched.length
+        ? unmatched.map(item => item.paymentId + " — " + item.reason).join("\n")
+        : "The latest assessment contains no unmatched payments.",
+      evidence: paymentEvidence,
+      limitations: [...base.limitations, ...(assessment.verification?.limitations || [])]
+    };
+    if (/overdue|past due|late/.test(q)) return {
+      ...base,
+      intent: "overdue_receivables",
+      confidence: "high",
+      answer: overdue.length
+        ? overdue.map(item => item.invoiceId + " — " + item.status + " — " + amountLabel(item)).join("\n")
+        : "The latest assessment contains no invoices marked overdue.",
+      evidence: invoiceEvidence.filter(item => overdue.some(invoice => invoice.invoiceId === item.ref.slice("invoice:".length))),
+      limitations: [...base.limitations, ...(assessment.verification?.limitations || [])]
+    };
+    return {
+      ...base,
+      intent: "receivables_summary",
+      confidence: "high",
+      answer: "The latest assessment contains " + (assessment.invoices || []).length + " invoices, " + overdue.length + " overdue invoices and " + unmatched.length + " unmatched payments. Amounts are kept in their recorded currencies; no cross-currency total is calculated.",
+      evidence: [...invoiceEvidence, ...paymentEvidence],
+      limitations: [...base.limitations, ...(assessment.verification?.limitations || [])]
+    };
+  }
+
+  if (/blocked|stuck|waiting|at risk/.test(q)) {
+    const blocked = responsibilities.filter(item => item.status === "blocked" || item.status === "awaiting_approval");
+    return {
+      ...base,
+      intent: "blocked_responsibilities",
+      confidence: "high",
+      answer: blocked.length
+        ? blocked.map(item => item.title + " — " + item.status.replaceAll("_", " ") + (item.currentState?.blocker ? " — " + item.currentState.blocker : "")).join("\n")
+        : "No blocked or approval-pending responsibilities are recorded.",
+      evidence: evidenceForResponsibilities(blocked)
+    };
+  }
+
+  if (/status|workspace|responsibilit|task|what is happening|what needs attention/.test(q)) {
+    const count = status => responsibilities.filter(item => item.status === status).length;
+    return {
+      ...base,
+      intent: "workspace_status",
+      confidence: "high",
+      answer: responsibilities.length + " responsibilities are recorded: " + count("active") + " active, " + count("blocked") + " blocked, " + count("awaiting_approval") + " awaiting approval and " + count("completed") + " completed.",
+      evidence: evidenceForResponsibilities(responsibilities.slice(0, 100))
+    };
+  }
+
+  return {
+    ...base,
+    intent: "outside_current_capability",
+    confidence: "limited",
+    answer: "I can review responsibilities, identify blocked work, summarise stored workspace state and inspect a saved receivables assessment. This request is outside the capabilities currently implemented in Sesha, so I will not invent an answer.",
+    suggested_next_step: "Ask about workspace status, blocked responsibilities, overdue invoices or unmatched payments."
+  };
 }
