@@ -90,7 +90,7 @@ test("read-only workspace requests do not create recurring alarms", async () => 
 
 test("public health check does not consume Durable Object storage", async () => {
   let namespaceCalls = 0;
-  const response = await worker.fetch(new Request("https://sesha.test/api/responsibilities"), {
+  const response = await worker.fetch(new Request("https://sesha.test/api/health"), {
     STATE: {
       idFromName() { namespaceCalls += 1; throw new Error("storage must not be touched by health checks"); },
       get() { namespaceCalls += 1; throw new Error("storage must not be touched by health checks"); }
