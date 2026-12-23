@@ -19,7 +19,7 @@ function showVishnReply(reply){const parts=[reply.answer];if(reply.suggested_nex
 function setBusy(value){busy=value;$("#send-button").disabled=value;$("#send-button").textContent=value?"…":"↑";}
 function statusLabel(status){return String(status||"active").replaceAll("_"," ");}
 async function refreshRuntime(){
-  try{const h=await api("/api/runtime/status");$("#runtime-dot").classList.toggle("online",h.running);$("#runtime-label").textContent=h.running?"Runtime active":"Runtime unavailable";$("#runtime-detail").textContent=h.mode+" · "+h.intervalSeconds+"s cycle";$("#header-state").textContent=h.running?"Runtime active":"Unavailable";}
+  try{const h=await api("/api/runtime/status");$("#runtime-dot").classList.toggle("online",h.running);$("#runtime-label").textContent=h.running?"Runtime active":"Runtime unavailable";$("#runtime-detail").textContent=h.mode==="event_driven_vishn_intelligence"?"Event-driven · no idle polling":h.mode;$("#header-state").textContent=h.running?"Runtime active":"Unavailable";}
   catch(error){$("#runtime-label").textContent="Runtime unavailable";$("#runtime-detail").textContent=error.message||"Backend connection failed";$("#header-state").textContent="Disconnected";}
 }
 async function refreshRecent(){
