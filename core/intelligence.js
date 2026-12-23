@@ -1,4 +1,5 @@
 import { runIntelligenceCycle } from "../engine/intelligence-cycle.js";
+import { respondToUser } from "@vishn-ai/core";
 import { advanceResponsibility } from "./controller.js";
 
 /**
@@ -238,3 +239,22 @@ export async function reviewReceivablesWithVishn(assessment) {
   };
 }
 
+
+
+/**
+ * Bounded native dialogue over persisted Sesha records. This is not a hosted
+ * language-model fallback; unsupported questions remain explicitly unsupported.
+ */
+export async function respondInWorkspace(store, message) {
+  const [responsibilities, receivablesAssessments] = await Promise.all([
+    store.listResponsibilities(),
+    store.listReceivablesAssessments()
+  ]);
+  return respondToUser({
+    message,
+    context: {
+      responsibilities: responsibilities.slice(0, 500),
+      receivablesAssessments: receivablesAssessments.slice(0, 1)
+    }
+  });
+}
