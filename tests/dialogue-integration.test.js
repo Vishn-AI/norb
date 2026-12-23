@@ -65,3 +65,37 @@ test("Sesha dialogue returns blocked responsibilities and does not execute work"
   assert.match(reply.answer, /Source statement missing/);
   assert.equal(listCalls, 1);
 });
+
+import { respondInWorkspace as respondInWorkerWorkspace } from "../core/intelligence.js";
+
+test("Cloudflare Worker dialogue route uses bounded native workspace intelligence", async () => {
+  const store = {
+    async listResponsibilities() {
+      return [{ id: "r-worker", title: "Prepare client proposal", status: "blocked", currentState: { blocker: "Approved pricing is missing." } }];
+    },
+    async listReceivablesAssessments() { return []; }
+  };
+  const reply = await respondInWorkerWorkspace(store, "What is blocked?");
+  assert.equal(reply.engine, "vishn-independent-intelligence");
+  assert.equal(reply.intent, "blocked_responsibilities");
+  assert.match(reply.answer, /Approved pricing is missing/);
+  assert.equal(reply.evidence[0].ref, "responsibility:r-worker");
+});
+
+test("Cloudflare Worker dialogue route returns receivables evidence when available", async () => {
+  const store = {
+    async listResponsibilities() { return []; },
+    async listReceivablesAssessments() {
+      return [{
+        invoices: [{ invoiceId: "INV-17", status: "overdue", outstandingMinor: 12500, currency: "INR" }],
+        unmatchedPayments: [],
+        verification: { limitations: ["Bank settlement not independently confirmed."] }
+      }];
+    }
+  };
+  const reply = await respondInWorkerWorkspace(store, "Which invoices are overdue?");
+  assert.equal(reply.intent, "overdue_receivables");
+  assert.match(reply.answer, /INV-17/);
+  assert.match(reply.answer, /12500 minor units INR/);
+  assert.equal(reply.evidence[0].ref, "invoice:INV-17");
+});
