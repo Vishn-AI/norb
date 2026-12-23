@@ -6,7 +6,6 @@ import { reviewResponsibilities } from "./intelligence.js";
  * resulting postconditions. External actions remain outside this scheduler.
  */
 export function startAutonomousRuntime(store, options = {}) {
-  const intervalMs = Math.max(5000, Number(options.intervalMs) || 15000);
   let running = true;
   let cyclePromise = null;
   let rerunRequested = false;
@@ -42,16 +41,13 @@ export function startAutonomousRuntime(store, options = {}) {
     }
   }
 
-  const timer = setInterval(() => { void cycle(); }, intervalMs);
-  timer.unref?.();
-  void cycle();
-
   return {
     wake: cycle,
     status: () => ({
       running,
-      mode: "vishn_intelligence_autonomy",
-      intervalSeconds: Math.round(intervalMs / 1000),
+      mode: "event_driven_vishn_intelligence",
+      intervalSeconds: null,
+      idlePolling: false,
       cycles,
       lastCycleAt,
       lastError,
@@ -60,7 +56,6 @@ export function startAutonomousRuntime(store, options = {}) {
     }),
     stop() {
       running = false;
-      clearInterval(timer);
     }
   };
 }
