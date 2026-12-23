@@ -21,6 +21,7 @@ function fakeStorage() {
     },
     async getAlarm() { return alarm; },
     async setAlarm(value) { alarm = value; },
+    async deleteAlarm() { alarm = null; },
     snapshot(key) { return values.get(key); }
   };
 }
@@ -43,7 +44,9 @@ test("Cloudflare durable runtime creates and persists an isolated responsibility
   assert.equal(created.status, 201);
   const createdBody = await created.json();
   assert.equal(createdBody.execution, "scheduled");
+  await storage.deleteAlarm();
   await state.alarm();
+  assert.equal(await storage.getAlarm(), null, "a completed event-driven cycle must not reschedule itself");
   const response = await state.fetch(new Request("https://sesha.test/api/responsibilities"));
   const body = await response.json();
   assert.equal(body.responsibilities.length, 1);
@@ -74,4 +77,42 @@ test("Worker assigns separate Durable Object sessions and returns a secure sessi
   const third = await worker.fetch(new Request("https://sesha.test/api/health"), runtimeEnv);
   assert.equal(sessions.size, 2);
   assert.notEqual(third.headers.get("set-cookie")?.split(";")[0], cookie.split(";")[0]);
+});
+
+
+test("read-only workspace requests do not create recurring alarms", async () => {
+  const storage = fakeStorage();
+  const state = new SeshaState(context(storage), env);
+  const response = await state.fetch(new Request("https://sesha.test/api/responsibilities"));
+  assert.equal(response.status, 200);
+  assert.equal(await storage.getAlarm(), null);
+});
+
+test("public health check does not consume Durable Object storage", async () => {
+  let namespaceCalls = 0;
+  const response = await worker.fetch(new Request("https://sesha.test/api/health"), {
+    STATE: {
+      idFromName() { namespaceCalls += 1; throw new Error("storage must not be touched by health checks"); },
+      get() { namespaceCalls += 1; throw new Error("storage must not be touched by health checks"); }
+    }
+  });
+  assert.equal(response.status, 200);
+  assert.equal(namespaceCalls, 0);
+  const body = await response.json();
+  assert.equal(body.backgroundExecution, "event_driven");
+});
+
+test("new responsibilities schedule one execution alarm", async () => {
+  const storage = fakeStorage();
+  const state = new SeshaState(context(storage), env);
+  const response = await state.fetch(new Request("https://sesha.test/api/responsibilities", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      clientName: "Example Clinic",
+      clientRequest: "Prepare a website redesign proposal for our clinic. It must improve patient enquiries and work on mobile devices."
+    })
+  }));
+  assert.equal(response.status, 201);
+  assert.ok(await storage.getAlarm());
 });
