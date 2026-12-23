@@ -36,7 +36,7 @@ class DurableStore {
 
 export class SeshaState {
   constructor(ctx,env){this.ctx=ctx;this.env=env;this.store=new DurableStore(ctx.storage);this.ready=this.store.init();}
-  async ensureAlarm(){if(await this.ctx.storage.getAlarm()===null)await this.ctx.storage.setAlarm(Date.now()+60000);}
+  async ensureAlarm(){if(await this.ctx.storage.getAlarm()===null)await this.ctx.storage.setAlarm(Date.now()+300000);}
   async alarm(){
     await this.ready;
     try{await reviewResponsibilities(this.store,{execute:true,workspaceId:"sesha-anonymous-workspace"});}
