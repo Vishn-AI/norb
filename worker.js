@@ -36,21 +36,23 @@ class DurableStore {
 
 export class SeshaState {
   constructor(ctx,env){this.ctx=ctx;this.env=env;this.store=new DurableStore(ctx.storage);this.ready=this.store.init();}
-  async ensureAlarm(){if(await this.ctx.storage.getAlarm()===null)await this.ctx.storage.setAlarm(Date.now()+300000);}
   async alarm(){
     await this.ready;
-    try{await reviewResponsibilities(this.store,{execute:true,workspaceId:"sesha-anonymous-workspace"});}
-    catch(error){await this.ctx.storage.put("lastRuntimeError",String(error.message||error).slice(0,500));}
+    try {
+      await reviewResponsibilities(this.store,{execute:true,workspaceId:"sesha-anonymous-workspace"});
+      await this.ctx.storage.delete("lastRuntimeError");
+    } catch(error) {
+      await this.ctx.storage.put("lastRuntimeError",String(error.message||error).slice(0,500));
+    }
     await this.ctx.storage.put("lastRuntimeCycleAt",new Date().toISOString());
-    await this.ctx.storage.setAlarm(Date.now()+60000);
   }
   async fetch(request){
-    await this.ready;await this.ensureAlarm();
+    await this.ready;
     const url=new URL(request.url),path=url.pathname,method=request.method;
     const readBody=async()=>{const raw=await request.text();if(raw.length>1024*1024)throw Object.assign(new Error("Request exceeds 1 MB."),{statusCode:413});return raw?JSON.parse(raw):{};};
     try{
       if(method==="GET"&&path==="/api/health")return json({ok:true,service:"sesha",persistence:"durable-object-sqlite",mode:"vishn_independent_intelligence",modelFree:true,intelligenceEngine:"vishn-independent-intelligence",emailDeliveryConfigured:Boolean(this.env.SESHA_EMAIL_API_KEY&&this.env.SESHA_EMAIL_FROM)});
-      if(method==="GET"&&path==="/api/runtime/status")return json({running:true,mode:"vishn_independent_intelligence_alarm",intervalSeconds:60,lastCycleAt:await this.ctx.storage.get("lastRuntimeCycleAt")||null,lastError:await this.ctx.storage.get("lastRuntimeError")||null,externalActionsRequireApproval:true});
+      if(method==="GET"&&path==="/api/runtime/status")return json({running:true,mode:"event_driven_vishn_intelligence",intervalSeconds:null,lastCycleAt:await this.ctx.storage.get("lastRuntimeCycleAt")||null,lastError:await this.ctx.storage.get("lastRuntimeError")||null,externalActionsRequireApproval:true,scheduledWork:"Triggered by a new responsibility or an explicit operator action. No idle alarm loop."});
       if(method==="POST"&&path==="/api/intelligence/respond"){const input=await readBody();const reply=await respondInWorkspace(this.store,input.message);return json({reply});}
       if(method==="POST"&&path==="/api/intelligence/review"){const review=await reviewResponsibilities(this.store,{execute:true,workspaceId:"sesha-anonymous-workspace"});return json({review});}
       if(method==="GET"&&path==="/api/responsibilities")return json({responsibilities:await this.store.listResponsibilities()});
@@ -134,6 +136,10 @@ export class SeshaState {
 
 export default {
   async fetch(request,env){
+    const url = new URL(request.url);
+    if (request.method === "GET" && url.pathname === "/api/health") {
+      return json({ok:true,service:"sesha",persistence:"durable-object-sqlite",mode:"event_driven_vishn_intelligence",modelFree:true,intelligenceEngine:"vishn-independent-intelligence",backgroundExecution:"event_driven",emailDeliveryConfigured:Boolean(env.SESHA_EMAIL_API_KEY&&env.SESHA_EMAIL_FROM)});
+    }
     const cookies=request.headers.get("cookie")||"";
     const match=cookies.match(/(?:^|; )sesha_session=([a-f0-9-]{36})/i);
     const session=match?.[1]||randomUUID();
@@ -144,7 +150,9 @@ export default {
       const message=String(error?.message||error);
       if(/Exceeded allowed rows read or written in Durable Objects free tier/i.test(message)) {
         response=json({error:"Persistent workspace storage has reached the account’s daily free-tier allowance. It resets at 00:00 UTC; Sesha will resume when the allowance resets."},503);
-      } else throw error;
+      } else {
+        response=json({error:"Sesha's persistent workspace is temporarily unavailable. No work was executed or marked complete."},503);
+      }
     }
     if(match)return response;
     const headers=new Headers(response.headers);
