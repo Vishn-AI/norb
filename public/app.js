@@ -19,8 +19,25 @@ function showVishnReply(reply){const parts=[reply.answer];if(reply.suggested_nex
 function setBusy(value){busy=value;$("#send-button").disabled=value;$("#send-button").textContent=value?"…":"↑";}
 function statusLabel(status){return String(status||"active").replaceAll("_"," ");}
 async function refreshRuntime(){
-  try{const h=await api("/api/runtime/status");$("#runtime-dot").classList.toggle("online",h.running);$("#runtime-label").textContent=h.running?"Runtime active":"Runtime unavailable";$("#runtime-detail").textContent=h.mode==="event_driven_vishn_intelligence"?"Event-driven · no idle polling":h.mode;$("#header-state").textContent=h.running?"Runtime active":"Unavailable";}
-  catch(error){$("#runtime-label").textContent="Runtime unavailable";$("#runtime-detail").textContent=error.message||"Backend connection failed";$("#header-state").textContent="Disconnected";}
+  try {
+    const health = await api("/api/health");
+    $("#runtime-dot").classList.toggle("online", health.ok === true);
+    try {
+      const h = await api("/api/runtime/status");
+      $("#runtime-label").textContent = h.running ? "Runtime active" : "Runtime unavailable";
+      $("#runtime-detail").textContent = h.mode === "event_driven_vishn_intelligence" ? "Event-driven · no idle polling" : h.mode;
+      $("#header-state").textContent = h.running ? "Runtime active" : "Unavailable";
+    } catch (error) {
+      $("#runtime-label").textContent = "API online · storage unavailable";
+      $("#runtime-detail").textContent = error.message || "Persistent workspace unavailable";
+      $("#header-state").textContent = "Storage unavailable";
+    }
+  } catch (error) {
+    $("#runtime-dot").classList.remove("online");
+    $("#runtime-label").textContent = "Runtime unavailable";
+    $("#runtime-detail").textContent = error.message || "Backend connection failed";
+    $("#header-state").textContent = "Disconnected";
+  }
 }
 async function refreshRecent(){
   const data=await api("/api/responsibilities"),items=data.responsibilities||[];
