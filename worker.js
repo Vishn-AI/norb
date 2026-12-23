@@ -5,7 +5,7 @@ import { requirementsCsv, proposalHtml } from "./core/export.js";
 import { sendProposalEmail, validateEmail, proposalContentHash } from "./core/delivery.js";
 import { assessReceivables } from "./core/operations.js";
 import { optimiseReceivablesQueue } from "./core/receivables-optimiser.js";
-import { reviewResponsibilities, reviewReceivablesWithVishn } from "./core/intelligence.js";
+import { reviewResponsibilities, reviewReceivablesWithVishn, respondInWorkspace } from "./core/intelligence.js";
 
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 const isTerminal=status=>["completed","failed","cancelled"].includes(status);
@@ -51,6 +51,7 @@ export class SeshaState {
     try{
       if(method==="GET"&&path==="/api/health")return json({ok:true,service:"sesha",persistence:"durable-object-sqlite",mode:"vishn_independent_intelligence",modelFree:true,intelligenceEngine:"vishn-independent-intelligence",emailDeliveryConfigured:Boolean(this.env.SESHA_EMAIL_API_KEY&&this.env.SESHA_EMAIL_FROM)});
       if(method==="GET"&&path==="/api/runtime/status")return json({running:true,mode:"vishn_independent_intelligence_alarm",intervalSeconds:60,lastCycleAt:await this.ctx.storage.get("lastRuntimeCycleAt")||null,lastError:await this.ctx.storage.get("lastRuntimeError")||null,externalActionsRequireApproval:true});
+      if(method==="POST"&&path==="/api/intelligence/respond"){const input=await readBody();const reply=await respondInWorkspace(this.store,input.message);return json({reply});}
       if(method==="POST"&&path==="/api/intelligence/review"){const review=await reviewResponsibilities(this.store,{execute:true,workspaceId:"sesha-anonymous-workspace"});return json({review});}
       if(method==="GET"&&path==="/api/responsibilities")return json({responsibilities:await this.store.listResponsibilities()});
       if(method==="GET"&&path==="/api/assets")return json({assets:await this.store.listAssets()});
