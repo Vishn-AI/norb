@@ -12,6 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;550;600;650;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="/investigate.css">
 </head>
 <body>
 <div class="app-shell">
@@ -25,6 +26,7 @@
     <button class="side-link search-link" id="search-link"><span class="side-icon">⌕</span> Search</button>
     <div class="side-section">
       <div class="side-label">WORKSPACE</div>
+      <button class="side-link" id="investigate-link"><span class="side-icon">⌕</span> Investigate</button>
       <button class="side-link selected" id="workspace-link"><span class="side-icon">▤</span> Operations</button>
       <button class="side-link" id="activity-link"><span class="side-icon">◷</span> Activity</button>
       <button class="side-link" id="refresh-link"><span class="side-icon">↻</span> Refresh state</button>
@@ -56,6 +58,9 @@
         <h1>What needs<br><em>to get done?</em></h1>
         <p>Sesha helps teams prepare client proposals and review receivables. It works from the records you provide, shows what needs attention and keeps each finding tied to its source.</p>
         <div class="suggestions">
+          <button class="investigate-launch-card" type="button" id="open-investigate-card">
+            <span class="suggestion-icon">⌕</span><span class="suggestion-copy"><strong>Investigate a business or financial ledger</strong><small>Run evidence-backed website &amp; receivables/reconciliation review</small></span><span class="suggestion-arrow">↗</span>
+          </button>
           <button class="suggestion" data-prompt="Prepare a client proposal from this request: We need a website redesign for our clinic. It should improve patient enquiries, work well on mobile devices, and include a clear delivery plan.">
             <span class="suggestion-icon">↗</span><span class="suggestion-copy"><strong>Prepare a client proposal</strong><small>Turn a client request into a checked document</small></span><span class="suggestion-arrow">↗</span>
           </button>
@@ -81,6 +86,7 @@
         <section class="task-section asset-section" id="asset-section"><div class="section-kicker">OUTPUT</div><h3>Working document</h3><div id="asset-content"></div></section>
         <section class="task-section" id="approval-section"></section>
       </section>
+      <section class="investigate-panel hidden" id="investigate-panel" aria-label="Operations investigation workbench"></section>
       <section class="activity-panel hidden" id="activity-panel"><div class="section-kicker">WORKSPACE RECORD</div><h2>Recent activity</h2><div id="activity-list"></div></section>
     </section>
 
@@ -103,5 +109,6 @@
   </main>
 </div>
 <script type="module" src="/app.js"></script>
+<script type="module" src="/investigate.js"></script>
 </body>
 </html>

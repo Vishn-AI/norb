@@ -1,0 +1,3 @@
+expense_id,vendor,category,expense_date,amount,currency,status
+EXP-001,Example Cloud Ltd,cloud_infrastructure,2026-12-01,690.00,USD,unreviewed
+EXP-002,Example Courier,fulfilment,2026-12-03,410.00,USD,unreviewed
