@@ -1,0 +1,160 @@
+/**
+ * Pure Web Request -> Response router for stateless Sesha operations intelligence endpoints.
+ * Returns null for paths it does not own so the Pages Function can proxy to the existing SESHA_API service binding.
+ */
+
+import { analyzeFinance } from "./finance-engine.js";
+import { normalizeRecords } from "./csv-ingest.js";
+import { WORKER_CONTRACTS } from "./workers.js";
+import {
+  OPS_ENGINE_VERSION, OPS_CYCLE_STAGES, OPS_LIMITS,
+  OpsIntelError, runInvestigation, decideDraftReceipt,
+  findingsToCsv, tasksToCsv, reportToMarkdown
+} from "./orchestrator.js";
+
+const OWNED_PREFIXES = [
+  "/api/investigations",
+  "/api/ops-intel",
+  "/api/finance/analyze"
+];
+
+function jsonResponse(body, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      ...extraHeaders
+    }
+  });
+}
+
+function textDownload(content, contentType, filename) {
+  return new Response(content, {
+    status: 200,
+    headers: {
+      "content-type": contentType,
+      "content-disposition": `attachment; filename="${filename}"`,
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff"
+    }
+  });
+}
+
+export function isOpsIntelPath(pathname) {
+  const clean = pathname.replace(/\/+$/, "") || "/";
+  return OWNED_PREFIXES.some((p) => clean === p || clean.startsWith(p + "/"));
+}
+
+async function readJsonBody(request) {
+  const len = Number(request.headers.get("content-length") || 0);
+  if (len > OPS_LIMITS.max_request_bytes) {
+    throw new OpsIntelError("PAYLOAD_TOO_LARGE", `Request body exceeds ${OPS_LIMITS.max_request_bytes} byte limit.`, 413);
+  }
+  const raw = await request.text();
+  if (raw.length > OPS_LIMITS.max_request_bytes) {
+    throw new OpsIntelError("PAYLOAD_TOO_LARGE", `Request body exceeds ${OPS_LIMITS.max_request_bytes} byte limit.`, 413);
+  }
+  if (!raw.trim()) return {};
+  try {
+    return JSON.parse(raw);
+  } catch {
+    throw new OpsIntelError("INVALID_JSON", "Request body must be valid JSON.", 400);
+  }
+}
+
+export async function handleOpsIntelRequest(request, deps = {}) {
+  let pathname;
+  try {
+    pathname = new URL(request.url).pathname;
+  } catch {
+    return null;
+  }
+  if (!isOpsIntelPath(pathname)) return null;
+
+  const method = (request.method || "GET").toUpperCase();
+  if (method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: {
+        allow: "GET, POST, OPTIONS",
+        "access-control-allow-methods": "GET, POST, OPTIONS",
+        "access-control-allow-headers": "content-type",
+        "cache-control": "no-store"
+      }
+    });
+  }
+
+  try {
+    const clean = pathname.replace(/\/+$/, "");
+
+    if (method === "GET" && (clean === "/api/investigations/capabilities" || clean === "/api/ops-intel/capabilities")) {
+      return jsonResponse({
+        ok: true,
+        engine_version: OPS_ENGINE_VERSION,
+        operational_cycle: OPS_CYCLE_STAGES,
+        financial_focus: [
+          "receivables_monitoring", "invoice_reconciliation", "payment_tracking", "revenue_assurance",
+          "expense_analysis", "financial_discrepancies", "cash_flow_visibility", "financial_reporting", "risk_monitoring"
+        ],
+        workers: WORKER_CONTRACTS,
+        limits: OPS_LIMITS,
+        execution_permissions: {
+          default_mode: "read_only_and_draft_only",
+          human_approval_required: true,
+          external_connectors_configured: false,
+          external_connectors_status: "not_configured_in_this_deployment",
+          external_writes_possible: false,
+          note: "Live bank/accounting/email connectors are not connected here. Investigations read public web pages and user-supplied CSV/JSON records; execution produces drafts only."
+        },
+        intelligence_provenance: {
+          financial_rules: "Deterministic local computation (no external model call).",
+          external_llm_calls: 0,
+          independent_vishn_claim: "Findings are labelled as rule-verified or requiring source confirmation; no general intelligence or frontier model claim is made."
+        }
+      });
+    }
+
+    if (method === "POST" && (clean === "/api/investigations/run" || clean === "/api/ops-intel/investigate")) {
+      const body = await readJsonBody(request);
+      const report = await runInvestigation(body, deps);
+      return jsonResponse({ ok: true, report });
+    }
+
+    if (method === "POST" && clean === "/api/finance/analyze") {
+      const body = await readJsonBody(request);
+      const normalized = normalizeRecords(body, { defaultCurrency: String(body.currency || "USD").toUpperCase() });
+      const result = analyzeFinance(normalized);
+      return jsonResponse({ ok: true, result, record_counts: normalized.record_counts, rejected_rows: normalized.rejected_rows.slice(0, 50) });
+    }
+
+    if (method === "POST" && clean === "/api/investigations/export") {
+      const body = await readJsonBody(request);
+      const report = body.report;
+      if (!report || !Array.isArray(report.findings)) {
+        throw new OpsIntelError("INVALID_REPORT_EXPORT", "Provide a report object returned by /api/investigations/run.", 400);
+      }
+      const format = String(body.format || "json");
+      const id = String(report.report_id || "sesha-report").replace(/[^A-Za-z0-9_-]/g, "") || "sesha-report";
+      if (format === "json") return textDownload(JSON.stringify(report, null, 2), "application/json; charset=utf-8", `${id}.json`);
+      if (format === "markdown") return textDownload(reportToMarkdown(report), "text/markdown; charset=utf-8", `${id}.md`);
+      if (format === "findings_csv") return textDownload(findingsToCsv(report), "text/csv; charset=utf-8", `${id}-findings.csv`);
+      if (format === "tasks_csv") return textDownload(tasksToCsv(report), "text/csv; charset=utf-8", `${id}-tasks.csv`);
+      throw new OpsIntelError("UNSUPPORTED_EXPORT_FORMAT", "Supported formats: json, markdown, findings_csv, tasks_csv.", 400);
+    }
+
+    if (method === "POST" && clean === "/api/investigations/approvals/decision") {
+      const body = await readJsonBody(request);
+      const receipt = decideDraftReceipt(body);
+      return jsonResponse({ ok: true, receipt });
+    }
+
+    return jsonResponse({ ok: false, error: { code: "NOT_FOUND", message: `Unknown investigations endpoint: ${method} ${clean}` } }, 404);
+  } catch (err) {
+    if (err instanceof OpsIntelError) {
+      return jsonResponse({ ok: false, error: { code: err.code, message: err.message, details: err.details } }, err.status);
+    }
+    return jsonResponse({ ok: false, error: { code: "INTERNAL_INVESTIGATION_ERROR", message: String(err?.message || "Unexpected error").slice(0, 300) } }, 500);
+  }
+}
