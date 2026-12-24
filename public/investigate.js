@@ -433,6 +433,22 @@ if (root) {
 
   document.getElementById("investigate-link")?.addEventListener("click", openInvestigate);
   document.getElementById("open-investigate-card")?.addEventListener("click", openInvestigate);
+  document.getElementById("run-sample-card")?.addEventListener("click", async () => {
+    openInvestigate();
+    const date = document.getElementById("inv-as-of")?.value || undefined;
+    await runInvestigation({ demo: true, asOf: date });
+  });
+  document.getElementById("public-review-form")?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const field = document.getElementById("public-review-url");
+    const url = field?.value.trim();
+    if (!url) return;
+    openInvestigate();
+    const target = document.getElementById("inv-url");
+    if (target) target.value = url;
+    document.getElementById("inv-question").value = "Review this public website for commercial clarity, contact and pricing paths, transport security, and observable operational trust signals. Cite each finding and state crawl limitations.";
+    document.getElementById("inv-form")?.requestSubmit();
+  });
 
   root.addEventListener("change", async (e) => {
     const input = e.target.closest("[data-file-kind]");
