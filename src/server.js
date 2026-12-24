@@ -12,6 +12,7 @@ import { assessReceivables } from "./core/operations.js";
 import { optimiseReceivablesQueue } from "./core/receivables-optimiser.js";
 import { reviewResponsibilities, reviewReceivablesWithVishn, respondInWorkspace } from "./core/intelligence.js";
 import { startAutonomousRuntime } from "./core/scheduler.js";
+import { handleOpsIntelRequest, isOpsIntelPath } from "./core/ops-intel/routes.js";
 
 const root = resolve(fileURLToPath(new URL("../public", import.meta.url)));
 const store = new JsonStore(process.env.SESHA_DATA_DIR || process.env.NORBERT_DATA_DIR || resolve(".sesha-data"));
@@ -35,6 +36,22 @@ function safeId(value) { return typeof value === "string" && /^[a-f0-9-]{36}$/i.
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://localhost");
+    if (isOpsIntelPath(url.pathname)) {
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      const method = req.method || "GET";
+      const webReq = new Request("http://localhost" + url.pathname + url.search, {
+        method,
+        headers: { "content-type": req.headers["content-type"] || "application/json" },
+        body: method === "GET" || method === "HEAD" ? undefined : Buffer.concat(chunks)
+      });
+      const webRes = await handleOpsIntelRequest(webReq);
+      if (webRes) {
+        res.writeHead(webRes.status, Object.fromEntries(webRes.headers.entries()));
+        res.end(Buffer.from(await webRes.arrayBuffer()));
+        return;
+      }
+    }
     if (req.method === "GET" && url.pathname === "/api/health") return json(res, 200, { ok: true, service: "sesha", persistence: "local-json", mode: "vishn_intelligence_autonomy", modelFree: true, intelligenceEngine: "vishn-independent-intelligence", emailDeliveryConfigured: Boolean(process.env.SESHA_EMAIL_API_KEY && process.env.SESHA_EMAIL_FROM) });
     if (req.method === "GET" && url.pathname === "/api/runtime/status") return json(res, 200, runtime.status());
     if (req.method === "POST" && url.pathname === "/api/intelligence/respond") {
@@ -209,7 +226,7 @@ const server = createServer(async (req, res) => {
       if (name.includes("..") || name.includes("\\")) return json(res, 400, { error: "Invalid path." });
       try {
         const data = await readFile(resolve(root, name));
-        const types = { ".css": "text/css", ".js": "text/javascript", ".html": "text/html" };
+        const types = { ".css": "text/css", ".js": "text/javascript", ".html": "text/html", ".svg": "image/svg+xml", ".csv": "text/csv", ".json": "application/json" };
         res.writeHead(200, { "content-type": (types[extname(name)] || "application/octet-stream") + "; charset=utf-8" }); return res.end(data);
       } catch { return json(res, 404, { error: "Not found." }); }
     }

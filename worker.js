@@ -6,6 +6,7 @@ import { sendProposalEmail, validateEmail, proposalContentHash } from "./core/de
 import { assessReceivables } from "./core/operations.js";
 import { optimiseReceivablesQueue } from "./core/receivables-optimiser.js";
 import { reviewResponsibilities, reviewReceivablesWithVishn, respondInWorkspace } from "./core/intelligence.js";
+import { handleOpsIntelRequest } from "./src/core/ops-intel/routes.js";
 
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 const isTerminal=status=>["completed","failed","cancelled"].includes(status);
@@ -48,6 +49,8 @@ export class SeshaState {
   }
   async fetch(request){
     await this.ready;
+    const opsLocal = await handleOpsIntelRequest(request);
+    if (opsLocal) return opsLocal;
     const url=new URL(request.url),path=url.pathname,method=request.method;
     const readBody=async()=>{const raw=await request.text();if(raw.length>1024*1024)throw Object.assign(new Error("Request exceeds 1 MB."),{statusCode:413});return raw?JSON.parse(raw):{};};
     try{
@@ -104,7 +107,7 @@ export class SeshaState {
         const old=await this.store.getResponsibility(revise[1]);if(!old)return json({error:"Responsibility not found."},404);if(isTerminal(old.status))return json({error:"A terminal responsibility cannot be revised."},409);
         const input=await readBody(),profile=input.businessProfile||{},businessProfile={...old.input.businessProfile};
         for(const key of ["name","services","approvedPricing","deliveryCapacity"])if(typeof profile[key]==="string")businessProfile[key]=profile[key].trim().slice(0,2000);
-        const next=appendEvent({...old,input:{...old.input,businessProfile},currentState:{...old.currentState,stage:"intake"},status:"active"},"business_information_updated",{fields:Object.keys(profile)});
+        const next=appendEvent({...old,input:{...old.input,businessProfile},currentState:{...old.currentState,stage:"intake"},status:"active"},"business_information_updated",{fields:Object.keys(profile).filter(key=>["name","services","approvedPricing","deliveryCapacity"].includes(key))});
         await this.store.updateResponsibility(next);return json(await advanceResponsibility(this.store,old.id));
       }
       const approve=path.match(/^\/api\/responsibilities\/([a-f0-9-]{36})\/approve$/i);
@@ -136,6 +139,8 @@ export class SeshaState {
 
 export default {
   async fetch(request,env){
+    const opsLocal = await handleOpsIntelRequest(request);
+    if (opsLocal) return opsLocal;
     const url = new URL(request.url);
     if (request.method === "GET" && url.pathname === "/api/health") {
       return json({ok:true,service:"sesha",persistence:"durable-object-sqlite",mode:"event_driven_vishn_intelligence",modelFree:true,intelligenceEngine:"vishn-independent-intelligence",backgroundExecution:"event_driven",emailDeliveryConfigured:Boolean(env.SESHA_EMAIL_API_KEY&&env.SESHA_EMAIL_FROM)});

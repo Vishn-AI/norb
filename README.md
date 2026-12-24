@@ -101,3 +101,13 @@ The production Pages project serves `public/`. Requests under `/api/*` are route
 The Worker entrypoint is `worker.js`; its portable business logic and the exact Vishn decision-engine modules used by the Worker are kept under `core/` and `engine/`. The Worker is deployed as `sesha-api` with a `STATE` Durable Object binding. Email delivery is disabled until `SESHA_EMAIL_API_KEY` and `SESHA_EMAIL_FROM` are configured as Worker secrets. External communication remains approval-gated.
 
 This is still bounded operational autonomy, not arbitrary business-workflow execution. The current registered specialist chain handles client-proposal intake, requirement extraction, proposal drafting and independent verification. Receivables reconciliation is deterministic and operator-initiated; it does not modify accounting ledgers or contact customers.
+
+## Operations intelligence investigations (stateless)
+
+Sesha also exposes a stateless evidence-backed investigation API and **Investigate** workbench in the sidebar (implemented in `src/core/ops-intel/`, served by `functions/api/[[path]].js` without requiring the Durable Object binding for those routes):
+
+- `GET /api/investigations/capabilities` — cycle, 10 worker contracts and permission limits.
+- `POST /api/investigations/run` — full investigation over a public website URL and/or CSV/JSON invoice, payment and expense records.
+- `POST /api/finance/analyze`, `/api/investigations/export`, `/api/investigations/approvals/decision`.
+
+All execution is draft-only (`external_side_effects: 0`); briefings report `insufficient_history` when no prior snapshot is supplied. Run `node scripts/dev-pages-server.mjs 4178` to exercise the exact Pages Function + service-binding proxy locally. Full details: `docs/ops-intel-investigations.md`.
