@@ -83,6 +83,10 @@ Do not use confidential production client data until access controls, tenant iso
 Sesha distinguishes proposed, prepared, approved, executed, provider-accepted and independently verified states. It preserves evidence and uncertainty. It must never convert a generated claim into a verified business outcome.
 
 
+## First customer pilot
+
+The prospect-facing scope, evaluation sequence, deliverables, success measures and data boundaries are documented in [docs/first-pilot-offer.md](docs/first-pilot-offer.md). The first engagement should evaluate one read-only workflow on synthetic or appropriately anonymised records. Do not accept confidential production data until the identity, tenant-isolation, security and data-handling gates in [docs/production-readiness.md](docs/production-readiness.md) are met.
+
 ## Stage 1–2 receivables workbench
 
 The receivables demonstration and constrained prioritisation workflow are documented in [EXP-001](docs/exp-001.md) and [production readiness](docs/production-readiness.md). The browser workbench supports synthetic or authorised invoice/payment records and an operator-supplied constrained work plan. It is not a production multi-tenant service. Review the production gates before using confidential data.
