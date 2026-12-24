@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f7f7f5">
-  <meta name="description" content="Sesha helps teams prepare client proposals and review receivables with evidence-linked workflows.">
+  <meta name="description" content="Sesha investigates public business websites and supplied financial records, producing evidence-linked findings, exceptions and draft next steps.">
   <title>Sesha</title>
   <meta name="application-name" content="Sesha">
   <link rel="icon" href="/sesha-mark.svg" type="image/svg+xml">
@@ -39,7 +39,7 @@
       <div class="runtime-card"><span class="runtime-dot" id="runtime-dot"></span><div><strong id="runtime-label">Checking runtime</strong><small id="runtime-detail">Connecting to Sesha</small></div></div>
       <div class="sidebar-account">
         <div class="account-avatar">S</div>
-        <div class="account-copy"><strong>Sesha workspace</strong><small>Vishn intelligence</small></div>
+        <div class="account-copy"><strong>Sesha workspace</strong><small>Read-only evaluation</small></div>
         <span class="account-menu">···</span>
       </div>
     </div>
@@ -54,21 +54,12 @@
 
     <section class="conversation" id="conversation">
       <div class="welcome" id="welcome">
-        <div class="welcome-eyebrow">SESHA · CLIENT PROPOSALS / RECEIVABLES</div>
-        <h1>What needs<br><em>to get done?</em></h1>
-        <p>Sesha helps teams prepare client proposals and review receivables. It works from the records you provide, shows what needs attention and keeps each finding tied to its source.</p>
+        <div class="welcome-eyebrow">SESHA · FINANCIAL OPERATIONS INVESTIGATION</div>
+        <h1>Investigate the work.<br><em>Find what needs attention.</em></h1>
+        <p>Sesha examines a public business website and supplied invoice, payment and expense records. It identifies operational and financial exceptions, links each finding to its source, and prepares draft next steps for human review. The current engine is deterministic; it is not a general-purpose AI assistant.</p>
         <div class="suggestions">
           <button class="investigate-launch-card" type="button" id="open-investigate-card">
             <span class="suggestion-icon">⌕</span><span class="suggestion-copy"><strong>Investigate a business or financial ledger</strong><small>Run evidence-backed website &amp; receivables/reconciliation review</small></span><span class="suggestion-arrow">↗</span>
-          </button>
-          <button class="suggestion" data-prompt="Prepare a client proposal from this request: We need a website redesign for our clinic. It should improve patient enquiries, work well on mobile devices, and include a clear delivery plan.">
-            <span class="suggestion-icon">↗</span><span class="suggestion-copy"><strong>Prepare a client proposal</strong><small>Turn a client request into a checked document</small></span><span class="suggestion-arrow">↗</span>
-          </button>
-          <button class="suggestion" data-prompt="Review the operational responsibilities already recorded in this workspace and identify what is blocked, what needs attention, and what has been verified.">
-            <span class="suggestion-icon">◷</span><span class="suggestion-copy"><strong>Review operational state</strong><small>Find blockers, priorities and verified outcomes</small></span><span class="suggestion-arrow">↗</span>
-          </button>
-          <button class="suggestion" data-prompt="Review receivables and identify overdue invoices, unmatched payments and exceptions.">
-            <span class="suggestion-icon">▤</span><span class="suggestion-copy"><strong>Review receivables</strong><small>Reconcile records and surface exceptions</small></span><span class="suggestion-arrow">↗</span>
           </button>
         </div>
         <div class="welcome-note"><span class="note-dot"></span> Work is recorded with evidence. Consequential actions remain under human control.</div>
@@ -101,8 +92,8 @@
       </div>
       <form class="composer" id="composer">
         <button type="button" class="composer-add" id="attach-button" aria-label="Attach source information" title="Attach source records">＋</button>
-        <textarea id="prompt" rows="1" placeholder="Message Sesha…" aria-label="Message Sesha"></textarea>
-        <div class="composer-bottom"><span class="composer-hint">Sesha · Operational intelligence</span><div class="composer-actions"><span class="composer-mode">Business operations <span>⌄</span></span><button class="send-button" id="send-button" type="submit" aria-label="Send message">↑</button></div></div>
+        <textarea id="prompt" rows="1" placeholder="Ask about recorded operations…" aria-label="Message Sesha"></textarea>
+        <div class="composer-bottom"><span class="composer-hint">Sesha · Evidence-backed workspace queries</span><div class="composer-actions"><span class="composer-mode">Business operations <span>⌄</span></span><button class="send-button" id="send-button" type="submit" aria-label="Send message">↑</button></div></div>
       </form>
       <div class="composer-disclaimer">Sesha can make mistakes. Review evidence before approving consequential actions.</div>
     </div>
