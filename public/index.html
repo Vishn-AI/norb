@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f7f7f5">
-  <meta name="description" content="Sesha investigates public business websites and supplied financial records, producing evidence-linked findings, exceptions and draft next steps.">
+  <meta name="description" content="Sesha reviews public business websites and financial records, producing source-linked receivables findings and draft next steps.">
   <title>Sesha</title>
   <meta name="application-name" content="Sesha">
   <link rel="icon" href="/sesha-mark.svg" type="image/svg+xml">
@@ -53,17 +53,20 @@
     </header>
 
     <section class="conversation" id="conversation">
-      <div class="welcome" id="welcome">
-        <div class="welcome-eyebrow">SESHA · FINANCIAL OPERATIONS INVESTIGATION</div>
-        <h1>Investigate the work.<br><em>Find what needs attention.</em></h1>
-        <p>Sesha examines a public business website and supplied invoice, payment and expense records. It identifies operational and financial exceptions, links each finding to its source, and prepares draft next steps for human review. The current engine is deterministic; it is not a general-purpose AI assistant.</p>
-        <div class="suggestions">
-          <button class="investigate-launch-card" type="button" id="open-investigate-card">
-            <span class="suggestion-icon">⌕</span><span class="suggestion-copy"><strong>Investigate a business or financial ledger</strong><small>Run evidence-backed website &amp; receivables/reconciliation review</small></span><span class="suggestion-arrow">↗</span>
-          </button>
+      <div class="welcome sesha-welcome" id="welcome">
+        <div class="welcome-eyebrow">SESHA / FINANCIAL OPERATIONS</div>
+        <h1>Know what is owed.<br><em>Know what needs review.</em></h1>
+        <p>Sesha examines invoice and payment records, calculates receivables ageing, identifies unmatched-payment candidates and flags records that deserve verification. Findings stay tied to their source. No ledger changes are made.</p>
+        <form class="public-review" id="public-review-form">
+          <label for="public-review-url">Get a free review of your public business website</label>
+          <div class="public-review-controls"><input id="public-review-url" type="url" placeholder="https://yourbusiness.com" autocomplete="url" required><button type="submit">Review website <span aria-hidden="true">↗</span></button></div>
+          <small>Public pages only. No account or file upload. The review examines up to three same-site pages and reports what it can verify.</small>
+        </form>
+        <div class="welcome-actions">
+          <button class="investigate-launch-card" type="button" id="open-investigate-card"><span class="suggestion-icon">⌕</span><span class="suggestion-copy"><strong>Run a financial investigation</strong><small>Review receivables, payments and expense records.</small></span><span class="suggestion-arrow">↗</span></button>
+          <button class="sample-launch-card" type="button" id="run-sample-card"><span class="sample-number">01</span><span class="suggestion-copy"><strong>See a complete sample report</strong><small>Run a clearly labelled synthetic dataset. No real company data.</small></span><span class="suggestion-arrow">→</span></button>
         </div>
-        <div class="welcome-note"><span class="note-dot"></span> Work is recorded with evidence. Consequential actions remain under human control.</div>
-        <div class="welcome-note"><span class="note-dot"></span> Public evaluation deployment. Use synthetic or non-confidential records only. Authenticated organisation accounts and production tenant isolation are not yet available.</div>
+        <div class="welcome-note"><span class="note-dot"></span> Public evaluation deployment. Use synthetic or appropriately anonymised records only. Do not submit confidential customer, bank or personal data.</div>
       </div>
 
       <div id="messages" class="chat-messages" aria-live="polite"></div>
