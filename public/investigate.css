@@ -107,3 +107,29 @@
 .inv-details-font{font-size:12px;color:#5f5d56}
 .inv-summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:12px;color:#8c4d35;list-style-position:inside}
 .inv-ev-row{margin:4px 0}
+
+/* Direct value entry and sample path */
+.sesha-welcome{max-width:790px;padding:clamp(40px,7vh,76px) 0 36px}
+.sesha-welcome .welcome-eyebrow{font:10px/1.5 var(--mono,monospace);letter-spacing:.1em;color:#8c604d}
+.sesha-welcome h1{font:400 clamp(38px,5.2vw,58px)/1.06 Georgia,serif;letter-spacing:-.045em;color:#24231f;margin:17px 0 16px}
+.sesha-welcome h1 em{font-style:italic;color:#9b6049}
+.sesha-welcome>p{max-width:700px;font:15px/1.7 Georgia,serif;color:#5f5d56}
+.public-review{margin:28px 0 20px;padding:18px 19px 16px;border:1px solid #dedbd2;background:#fbfaf7}
+.public-review>label{display:block;font:600 12px/1.4 var(--sans);color:#34332e;margin-bottom:10px}
+.public-review-controls{display:flex;gap:8px}
+.public-review-controls input{min-width:0;flex:1;height:44px;padding:0 12px;border:1px solid #d8d5cc;background:#fff;color:#292925;font:13px var(--sans);border-radius:2px}
+.public-review-controls input:focus{outline:2px solid #d5a38d;outline-offset:1px}
+.public-review-controls button{height:44px;padding:0 16px;border:1px solid #292925;background:#292925;color:#fff;font:500 12px var(--sans);cursor:pointer}
+.public-review-controls button:hover{background:#9b6049;border-color:#9b6049}
+.public-review>small{display:block;margin-top:9px;color:#817e75;font:11px/1.5 var(--sans)}
+.welcome-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:17px}
+.welcome-actions .investigate-launch-card,.sample-launch-card{min-height:82px;border:1px solid #dedbd2;background:#fff;padding:14px;display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;color:#292925;font-family:var(--sans);border-radius:2px}
+.welcome-actions .investigate-launch-card:hover,.sample-launch-card:hover{border-color:#ad7a64;background:#fdfbf8}
+.welcome-actions .suggestion-icon{width:30px;height:30px;flex:0 0 30px;display:grid;place-items:center;background:#f1eee7;color:#9b6049}
+.welcome-actions .suggestion-copy{min-width:0}
+.welcome-actions .suggestion-copy strong{font-size:12px;font-weight:600;display:block}
+.welcome-actions .suggestion-copy small{display:block;margin-top:5px;color:#77746c;font-size:10px;line-height:1.45}
+.welcome-actions .suggestion-arrow{margin-left:auto;color:#9b6049}
+.sample-launch-card .sample-number{width:30px;height:30px;display:grid;place-items:center;border:1px solid #e0ddd5;color:#9b6049;font:10px var(--mono)}
+.sesha-welcome .welcome-note{margin-top:17px;font:10px/1.55 var(--sans);color:#817e75}
+@media(max-width:650px){.sesha-welcome{padding:32px 0 25px}.sesha-welcome h1{font-size:39px}.public-review{padding:14px}.public-review-controls{flex-direction:column}.public-review-controls button{width:100%}.welcome-actions{grid-template-columns:1fr}}
