@@ -52,3 +52,28 @@ button,input,textarea{font:inherit}button{color:inherit}
 .suggestion:hover{transform:none;border-color:#cfcac1;background:#fbfaf7}
 .composer{border-radius:12px;box-shadow:0 3px 16px #29251d08}
 @media(max-width:760px){.welcome h1{font-size:38px}}
+
+/* Sesha workspace visual system — restrained editorial surfaces */
+:root{--paper:#faf9f5;--sidebar:#f3f1ea;--ink:#24231f;--muted:#77746c;--accent:#9b6049}
+.app-shell{background:var(--paper);grid-template-columns:252px minmax(0,1fr)}
+.sidebar{background:var(--sidebar);border-right:1px solid #dedbd2;padding:20px 14px 14px}
+.brand{font-family:Georgia,serif;font-size:19px;font-weight:500;letter-spacing:.01em}
+.brand img{width:25px;height:25px}
+.new-task{border-radius:2px;border-color:#d9d6cd;background:#faf9f5;box-shadow:none}
+.side-link,.recent-link{border-radius:2px}
+.side-link.selected,.recent-link.selected{background:#e8e5dc;color:#292824}
+.main-panel{background:var(--paper)}
+.chat-header{height:62px;flex-basis:62px;background:rgba(250,249,245,.96);border-color:#e2dfd6;padding-inline:clamp(18px,3vw,42px)}
+.header-product{font:13px var(--sans)}
+.conversation{max-width:1040px;padding:30px clamp(20px,5vw,68px) 25px}
+.composer-wrap{width:min(780px,calc(100% - 48px))}
+.composer{border-radius:3px;box-shadow:none;background:#fdfcf9;border-color:#dcd8ce}
+.composer:focus-within{box-shadow:none;border-color:#ad806b}
+.composer-add,.send-button{border-radius:2px}
+.send-button{background:#292824}
+.send-button:hover{background:#9b6049}
+.task-panel,.activity-panel{background:transparent}
+.task-section,.task-heading{border-color:#dedbd2}
+.task-section{background:#fdfcf9;border-radius:2px}
+.asset-content{border-radius:2px}
+@media(max-width:760px){.app-shell{grid-template-columns:1fr}.sidebar{background:#f3f1ea}.chat-header{height:56px;flex-basis:56px}.conversation{padding:22px 18px}.composer-wrap{width:calc(100% - 28px)}}
