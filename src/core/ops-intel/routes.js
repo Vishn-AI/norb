@@ -111,7 +111,7 @@ export async function handleOpsIntelRequest(request, deps = {}) {
         intelligence_provenance: {
           financial_rules: "Deterministic local computation (no external model call).",
           external_llm_calls: 0,
-          independent_vishn_claim: "Findings are labelled as rule-verified or requiring source confirmation; no general intelligence or frontier model claim is made."
+          independent_vishn_claim: "Findings are labelled as rule-verified or requiring source confirmation; no general-intelligence or comparative model-performance claim is made."
         }
       });
     }
