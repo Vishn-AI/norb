@@ -24,9 +24,9 @@ function shellHtml() {
   return `
     <div class="inv-topbar">
       <div>
-        <div class="inv-kicker">Sesha · Evidence-backed investigation</div>
+        <div class="inv-kicker">SESHA / OPERATIONS INTELLIGENCE</div>
         <h2>Investigate business operations</h2>
-        <p class="inv-sub">Examine a public business website, reconcile invoice, payment and expense records, and receive findings with sources, evidence, uncertainty and verification status. Execution is draft-only.</p>
+        <p class="inv-sub">Reconcile invoice, payment and expense records. Trace each finding to its source rows, expose uncertainty and verify every calculation. External actions remain approval-controlled.</p>
       </div>
       <div class="inv-top-actions">
         <a class="inv-btn" href="https://vishn.pages.dev/contact?intent=pilot" target="_blank" rel="noopener noreferrer">First-pilot route ↗</a>
@@ -36,13 +36,9 @@ function shellHtml() {
 
     <form class="inv-card" id="inv-form">
       <h3>1 · Provide business evidence</h3>
-      <p class="inv-hint">Use non-confidential records on this public evaluation deployment. Public web fetching blocks private, loopback and internal network addresses (SSRF protection) and follows at most 3 validated redirects.</p>
+      <p class="inv-hint">Upload or paste non-confidential financial records. Sesha analyses the supplied records only; it does not infer missing transactions or silently fill gaps.</p>
       <div class="inv-grid-2">
-        <label class="inv-field">Business website URL (public)
-          <input type="url" id="inv-url" placeholder="https://yourbusiness.com" autocomplete="url" inputmode="url">
-          <small>Examines homepage plus up to 2 same-origin pricing/contact pages.</small>
-        </label>
-        <div class="inv-grid-2">
+<div class="inv-grid-2">
           <label class="inv-field">Analysis as-of date
             <input type="date" id="inv-as-of" value="${todayIso()}">
           </label>
@@ -101,7 +97,7 @@ function shellHtml() {
 
       <div class="inv-form-actions">
         <button class="inv-btn accent" type="submit" id="inv-run-btn">Run investigation →</button>
-        <button class="inv-btn" type="button" data-inv-action="run-demo">Run labelled synthetic test demo</button>
+        
         <button class="inv-btn ghost" type="button" data-inv-action="clear-files">Clear attached CSVs</button>
       </div>
       <div id="inv-status" class="inv-status hidden" role="status" aria-live="polite"></div>
@@ -158,7 +154,7 @@ async function runInvestigation(payload) {
   if (state.busy) return;
   state.busy = true;
   document.getElementById("inv-run-btn").disabled = true;
-  setStatus("Running 9-stage investigation: observing public pages and records, reconciling invoices and payments, coordinating 10 specialist workers, and verifying evidence references…");
+  setStatus("Validating source records, reconciling transactions, testing findings and preparing an evidence-linked report…");
   try {
     const res = await fetch("/api/investigations/run", {
       method: "POST",
@@ -557,16 +553,14 @@ if (root) {
 
   document.getElementById("inv-form").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const websiteUrl = document.getElementById("inv-url").value.trim();
     const csvText = document.getElementById("inv-csv-text").value.trim();
     const csvKind = document.getElementById("inv-csv-kind").value;
     const files = Object.values(state.files).filter(Boolean);
-    if (!websiteUrl && !csvText && !files.length) {
-      setStatus("Provide a public website URL, attach/paste at least one CSV, or click 'Run labelled synthetic test demo' to inspect a synthetic run.", "error");
+    if (!csvText && !files.length) {
+      setStatus("Attach at least one financial CSV or paste financial records. A report cannot be produced without source data.", "error");
       return;
     }
     const payload = {
-      website_url: websiteUrl || undefined,
       asOf: document.getElementById("inv-as-of").value || undefined,
       currency: document.getElementById("inv-currency").value,
       question: document.getElementById("inv-question").value.trim() || undefined

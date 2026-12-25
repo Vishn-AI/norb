@@ -144,3 +144,15 @@
 .inv-ask-answer p{white-space:normal;line-height:1.55;margin:0 0 10px}
 .inv-ask-answer small{display:block;color:var(--muted);font-size:11px;margin-top:6px;overflow-wrap:anywhere}
 @media(max-width:520px){.inv-ask-form{grid-template-columns:1fr}.inv-ask-form button{width:100%}}
+
+/* Financial operations only: no website-review field or crawl affordance. */
+.inv-grid-2{align-items:start}
+.inv-field{min-width:0}
+.inv-field input,.inv-field select,.inv-field textarea{width:100%;max-width:100%}
+.inv-form-actions{display:flex;flex-wrap:wrap;gap:10px}
+.inv-form-actions .inv-btn{min-height:42px}
+.inv-topbar{align-items:flex-start;gap:24px}
+.inv-top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.inv-hint{max-width:78ch;line-height:1.65}
+.inv-card,.inv-finding{border-radius:4px}
+.inv-table-wrap{max-width:100%;overflow-x:auto}

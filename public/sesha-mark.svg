@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100" role="img" aria-label="Sesha">
-  <g fill="#263326" font-family="Inter, Arial, sans-serif" font-size="68" font-weight="750" letter-spacing="-5">
-    <text x="3" y="73">|</text>
-    <text x="35" y="73">S</text>
-    <text x="78" y="73">⟩</text>
+  <g fill="#263326" font-family="Inter, Arial, sans-serif" font-size="66" font-weight="750" text-anchor="middle">
+    <text x="20" y="73">|</text>
+    <text x="60" y="73">S</text>
+    <text x="100" y="73">⟩</text>
   </g>
 </svg>

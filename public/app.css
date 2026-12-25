@@ -163,3 +163,8 @@ body{background:var(--page);color:var(--ink)}
  .public-review-controls button{min-height:42px}
 }
 @media(prefers-reduced-motion:reduce){.welcome::before{animation:none}}
+
+/* Brand mark: three equal cells, shared cap height and optical centre. */
+.brand{display:flex;align-items:center;gap:10px}
+.brand img{width:32px;height:29px;object-fit:contain;flex:0 0 32px}
+.brand span{line-height:1}
