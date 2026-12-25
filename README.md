@@ -1,6 +1,6 @@
-# Sesha Uno
+# Sesha
 
-Sesha is Vishn's operational responsibility system. Its unit of work is a persistent responsibility, not a chat turn. The current product includes a client-proposal workflow, a receivables review workbench, and a bounded native dialogue endpoint backed by Vishn. The Cloudflare Worker exposes `/api/intelligence/respond` for workspace and receivables questions.
+Sesha is Vishn's business-operations intelligence system. The current public deployment focuses on financial operations: read-only investigation of public business websites and analysis of user-supplied CSV/JSON financial records. It coordinates ten registered specialist roles, persists investigation state in Durable Object SQLite, verifies source references and financial totals, and produces reports and human-review drafts. It is a functioning but bounded system; it is not yet a general-purpose assistant or an autonomous operator connected to live business systems.
 
 ## Run locally
 
@@ -15,17 +15,17 @@ npm start
 
 Open `http://127.0.0.1:4177`. Local state is stored in `.sesha-data/state.json` unless `SESHA_DATA_DIR` is set.
 
-## Current product workflow
+## Current deployed investigation workflow
 
-1. Create a responsibility from a supplied client request.
-2. Extract requirements and retain source quotations.
-3. Identify missing business, commercial and schedule information.
-4. Prepare a proposal using supplied business capabilities and approved pricing.
-5. Verify the proposal against explicit checks.
-6. Revise missing information and version the asset.
-7. Export the proposal and requirements register.
-8. Approve a specific proposal version and recipient before sending.
-9. Record email-provider acceptance without claiming inbox delivery.
+1. Accept public website URLs and user-supplied financial CSV/JSON records.
+2. Fetch public pages through a read-only GET boundary; retain fetch failures and unexamined pages.
+3. Normalize supplied records and preserve row-level source references.
+4. Coordinate ten registered specialist roles for context, research, finance, revenue, commitments, risk, planning, draft preparation, verification and reporting.
+5. Recompute reported totals against source rows, validate evidence references and check that no external side effects occurred.
+6. Produce findings, financial summaries, executive briefings and editable draft actions.
+7. Keep external actions disabled. Drafts remain subject to human review.
+
+The current deployment is configured for read-only analysis and draft outputs. The capabilities endpoint is the source of truth for its declared workers, limits and permissions: `/api/investigations/capabilities`.
 
 ## Intelligence foundations
 
@@ -63,20 +63,18 @@ Sesha does not call chatbots, hosted language models or external inference APIs 
 
 Configure `SESHA_EMAIL_API_KEY` and `SESHA_EMAIL_FROM` to enable Resend. A user must approve the exact proposal version and recipient. The content hash is checked before sending and an idempotency key is used. Provider acceptance is not proof of inbox delivery.
 
-## Current limits — not production-ready
+## Current limits
 
-- Local JSON persistence is not a distributed transactional database.
-- No production identity, tenant isolation, role-based access control or security review.
-- No general-purpose workflow discovery or execution beyond the registered client-proposal and receivables review workflows.
-- Native dialogue is bounded to supported operational intents; it is not yet general-purpose language understanding or a trained general intelligence.
-- No external event ingestion, accounting/CRM/ERP connectors or autonomous follow-up.
-- The scheduler runs only while the Node process is alive; no always-on production backend deployment or process supervisor is configured.
-- No live CRM, accounting, ERP, project-management or communication integrations.
-- Live email delivery is not configured or verified in this environment.
-- No independently validated commercial performance benchmark.
-- No claim of general intelligence or superiority over existing systems is established.
+- No production tenant isolation, role-based access control or independent security review is established.
+- No live bank, accounting, CRM or ERP connector is configured.
+- Investigations use public website GET requests and records explicitly supplied by the operator; they do not establish source-system completeness or bank settlement.
+- External writes are disabled. Execution outputs are drafts only and require human review.
+- Email delivery is not configured or verified.
+- Financial computations are deterministic and model-free. The runtime does not provide unrestricted general-language reasoning or general-purpose workflow discovery.
+- Registered specialist workflows do not establish general intelligence or self-directed capability growth.
+- No independently validated commercial performance benchmark is published.
 
-Do not use confidential production client data until access controls, tenant isolation, encryption, backups and security review are complete. Production customer pilots and external communications require appropriate adult oversight.
+Use synthetic or appropriately anonymised records in the public evaluation deployment. Do not submit confidential production, bank or personal data until identity, access controls, tenant isolation, encryption, backups and security review are established.
 
 ## Engineering standard
 
