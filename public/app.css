@@ -77,3 +77,89 @@ button,input,textarea{font:inherit}button{color:inherit}
 .task-section{background:#fdfcf9;border-radius:2px}
 .asset-content{border-radius:2px}
 @media(max-width:760px){.app-shell{grid-template-columns:1fr}.sidebar{background:#f3f1ea}.chat-header{height:56px;flex-basis:56px}.conversation{padding:22px 18px}.composer-wrap{width:calc(100% - 28px)}}
+
+
+/* Sesha — Tulsi and manuscript-derived product interface */
+:root{
+  --page:#f8f7f1;--sidebar:#efefe5;--ink:#252c24;--muted:#71786d;
+  --line:#dfe2d5;--accent:#657b58;--green:#526c49;--red:#a85b4d;
+  --sesha-tulsi:#657b58;--sesha-tulsi-deep:#40543a;--sesha-paper:#f8f7f1;
+}
+body{background:var(--page);color:var(--ink)}
+.app-shell{background:var(--page)}
+.sidebar{background:linear-gradient(180deg,#eff0e7 0%,#f3f1e9 100%);border-right-color:#dce0d3}
+.brand{font-family:Inter,-apple-system,sans-serif;font-size:18px;font-weight:700;letter-spacing:-.055em;color:#283226}
+.brand img{width:32px;height:29px;object-fit:contain}
+.brand span{color:#283226}
+.new-task{border-color:#d7ddce;background:#fafaf5;color:#34412f;transition:background .2s,border-color .2s,transform .2s}
+.new-task:hover{background:#e8edde;border-color:#aab99b;transform:translateY(-1px)}
+.side-link,.recent-link{transition:background .18s,color .18s,transform .18s}
+.side-link:hover,.recent-link:hover{background:#e4e9dc;color:#344a30;transform:translateX(2px)}
+.side-link.selected,.recent-link.selected{background:#dfe7d6;color:#35482f}
+.side-icon{color:#687a5d}
+.runtime-dot.online{background:#66845a;box-shadow:0 0 0 4px rgba(101,123,88,.12)}
+.chat-header{
+ background:rgba(248,247,241,.84);
+ -webkit-backdrop-filter:blur(16px) saturate(140%);
+ backdrop-filter:blur(16px) saturate(140%);
+ border-bottom-color:rgba(90,110,77,.17);
+}
+.header-product-name{font-weight:700;letter-spacing:-.035em;color:#293427}
+.workspace-tag i{background:#718d61;box-shadow:0 0 0 4px rgba(113,141,97,.1)}
+.conversation{scrollbar-color:#cdd5c3 transparent}
+.welcome{position:relative;isolation:isolate}
+.welcome::before{
+ content:"";position:absolute;z-index:-1;inset:-70px -80px -30px;
+ background:radial-gradient(ellipse at 30% 18%,rgba(222,231,209,.72),transparent 58%),
+ repeating-linear-gradient(0deg,transparent 0 46px,rgba(98,121,83,.035) 47px,transparent 48px);
+ animation:sesha-paper-drift 16s ease-in-out infinite alternate;pointer-events:none;
+}
+@keyframes sesha-paper-drift{from{transform:translateX(-.6%);opacity:.65}to{transform:translateX(.6%);opacity:1}}
+.welcome-eyebrow{color:#657b58;letter-spacing:.15em}
+.welcome h1{font-size:clamp(40px,4.3vw,56px);font-weight:450;letter-spacing:-.065em;line-height:1.06;color:#283126}
+.welcome h1 em{color:#657b58;font-family:Georgia,serif;font-weight:400}
+.welcome>p{color:#626b5d}
+.public-review{border:1px solid #dce2d4;background:rgba(255,255,250,.78);box-shadow:0 12px 36px rgba(46,61,38,.045);border-radius:3px}
+.public-review-controls input{background:#fff;border-color:#d9dfd2;border-radius:2px}
+.public-review-controls input:focus{outline:2px solid rgba(101,123,88,.2);border-color:#718b62}
+.public-review-controls button,.inv-btn.accent{
+ background:var(--sesha-tulsi-deep);border-color:var(--sesha-tulsi-deep);color:#fff;border-radius:2px;
+ transition:background .2s,transform .2s,box-shadow .2s;
+}
+.public-review-controls button:hover,.inv-btn.accent:hover{background:#657b58;transform:translateY(-2px);box-shadow:0 8px 18px rgba(64,84,58,.17)}
+.investigate-launch-card,.sample-launch-card{
+ background:rgba(255,255,250,.78);border-color:#dce1d5;border-radius:3px;
+ transition:transform .22s,border-color .22s,background .22s,box-shadow .22s;
+}
+.investigate-launch-card:hover,.sample-launch-card:hover{
+ transform:translateY(-3px);border-color:#9cac8d;background:#fff;
+ box-shadow:0 12px 28px rgba(43,58,37,.07);
+}
+.suggestion-icon,.sample-number{color:#637b56}
+.welcome-note{color:#7c8275}
+.composer-wrap{background:linear-gradient(180deg,rgba(248,247,241,0),rgba(248,247,241,.96) 24%)}
+.composer{border-color:#d9dfd2;background:#fffefa;box-shadow:0 8px 28px rgba(40,53,34,.055);transition:border-color .2s,box-shadow .2s}
+.composer:focus-within{border-color:#839773;box-shadow:0 10px 32px rgba(65,86,55,.1)}
+.composer-add{color:#667b5b}
+.send-button{background:#43583c;transition:background .2s,transform .2s}
+.send-button:hover{background:#657b58;transform:translateY(-1px)}
+.action-link,.action-button{border-radius:2px;transition:background .18s,border-color .18s,color .18s,transform .18s}
+.action-link:hover,.action-button:hover{border-color:#9aaa8d;color:#40543a;background:#f0f3eb;transform:translateY(-1px)}
+.status-pill.completed{background:#e5eddf;color:#405d38}
+.status-pill.awaiting_approval{background:#f2eddf;color:#866c3e}
+.operation-mark{background:#e7eee0;color:#4b6740}
+.task-section{border-color:#dfe2d5}
+.asset-content{background:#f4f3ec;border-color:#e0e2d8}
+.inv-card{border-radius:3px;border-color:#dfe2d5;background:rgba(255,255,251,.88)}
+.inv-btn{border-radius:2px;transition:transform .18s,background .18s,border-color .18s}
+.inv-btn:hover{transform:translateY(-1px)}
+.inv-link{color:#526c49}
+.inv-badge.good{background:#e7eee0;color:#405d38}
+.inv-pilot{background:#3f5239;color:#f6f5ee;border-radius:2px}
+@media(max-width:760px){
+ .welcome{margin-top:clamp(54px,9vh,95px)}
+ .welcome h1{font-size:clamp(36px,9vw,44px)}
+ .public-review-controls{display:grid;grid-template-columns:1fr}
+ .public-review-controls button{min-height:42px}
+}
+@media(prefers-reduced-motion:reduce){.welcome::before{animation:none}}

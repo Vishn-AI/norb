@@ -29,7 +29,7 @@ function shellHtml() {
         <p class="inv-sub">Examine a public business website, reconcile invoice, payment and expense records, and receive findings with sources, evidence, uncertainty and verification status. Execution is draft-only.</p>
       </div>
       <div class="inv-top-actions">
-        <a class="inv-btn" href="https://vishn.pages.dev/contact.html?intent=pilot" target="_blank" rel="noopener noreferrer">First-pilot route ↗</a>
+        <a class="inv-btn" href="https://vishn.pages.dev/contact?intent=pilot" target="_blank" rel="noopener noreferrer">First-pilot route ↗</a>
         <button class="inv-btn ghost" type="button" data-inv-action="close">Close</button>
       </div>
     </div>
@@ -113,7 +113,7 @@ function shellHtml() {
       <h3>First-pilot offer — bring your own financial records</h3>
       <p>We are onboarding initial Sesha pilot businesses for financial-operations investigation: receivables review, payment reconciliation, revenue-assurance checks and weekly exception briefings on your own exports. No payment barrier before value is demonstrated. All external communication and record changes remain read-only or draft-only until you approve them.</p>
       <div class="inv-top-actions">
-        <a class="inv-btn light" href="https://vishn.pages.dev/contact.html?intent=pilot" target="_blank" rel="noopener noreferrer">Request a pilot conversation ↗</a>
+        <a class="inv-btn light" href="https://vishn.pages.dev/contact?intent=pilot" target="_blank" rel="noopener noreferrer">Request a pilot conversation ↗</a>
         <a class="inv-btn outline" href="https://github.com/Vishn-AI/sesha" target="_blank" rel="noopener noreferrer">Inspect source repository ↗</a>
       </div>
     </section>

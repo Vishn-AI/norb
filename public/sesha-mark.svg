@@ -1,6 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Sesha">
-  <path d="M16 18V82" fill="none" stroke="#292925" stroke-width="5.5" stroke-linecap="round"/>
-  <path d="M75 25C67 16 43 16 34 29C25 42 39 47 53 50C68 53 79 58 70 72C62 85 39 84 28 74" fill="none" stroke="#292925" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M76 39L88 50L76 61" fill="none" stroke="#292925" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="76" cy="25" r="3.2" fill="#9a765f"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100" role="img" aria-label="Sesha">
+  <g fill="#263326" font-family="Inter, Arial, sans-serif" font-size="68" font-weight="750" letter-spacing="-5">
+    <text x="3" y="73">|</text>
+    <text x="35" y="73">S</text>
+    <text x="78" y="73">⟩</text>
+  </g>
 </svg>
