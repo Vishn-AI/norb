@@ -469,7 +469,7 @@ if (root) {
     const target = document.getElementById("inv-ask-answer");
     try {
       const answer = answerReportQuestion(question, state.report);
-      target.innerHTML = `<div class="inv-ask-answer"><p>${esc(answer.answer).replaceAll("\\n", "<br>")}</p>${answer.evidence_refs.length ? `<small>Evidence: ${answer.evidence_refs.map(esc).join(" · ")}</small>` : ""}<small>Scope: current report only · ${esc(answer.status)}</small></div>`;
+      target.innerHTML = `<div class="inv-ask-answer"><p>${esc(answer.answer).replaceAll("\n", "<br>")}</p>${answer.evidence_refs.length ? `<small>Evidence: ${answer.evidence_refs.map(esc).join(" · ")}</small>` : ""}<small>Scope: current report only · ${esc(answer.status)}</small></div>`;
     } catch (error) {
       target.innerHTML = `<p class="inv-error">${esc(error.message)}</p>`;
     }
