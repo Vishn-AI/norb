@@ -25,7 +25,7 @@ Open `http://127.0.0.1:4177`. Local state is stored in `.sesha-data/state.json` 
 6. Produce findings, financial summaries, executive briefings and editable draft actions.
 7. Keep external actions disabled. Drafts remain subject to human review.
 
-The current deployment is configured for read-only analysis and draft outputs. The capabilities endpoint is the source of truth for its declared workers, limits and permissions: `/api/investigations/capabilities`.
+The current deployment is configured for read-only analysis and draft outputs. After a report is produced, the workbench provides deterministic report-grounded questions for the summary, overdue receivables, unmatched payments, expenses and finding IDs/titles. These queries read only the current report and do not call a hosted language model. The capabilities endpoint is the source of truth for its declared workers, limits and permissions: `/api/investigations/capabilities`.
 
 ## Intelligence foundations
 
