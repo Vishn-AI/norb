@@ -1,3 +1,5 @@
+import { answerReportQuestion } from "./report-questions.js";
+
 // Sesha Investigate workbench — client UI for the stateless evidence-backed operations engine.
 // Talks only to same-origin /api/investigations/* endpoints. Never sends drafts externally.
 
@@ -241,6 +243,15 @@ function renderResults() {
         ${renderTab(r, cur)}
       </div>
     </div>
+    <section class="inv-card inv-ask-card">
+      <div><div class="inv-kicker">VISHN / REPORT QUERY</div><h3>Ask about this investigation</h3>
+      <p class="inv-hint">Answers are limited to this report and include its evidence references. This is a deterministic report query, not open-ended conversation.</p></div>
+      <form id="inv-ask-form" class="inv-ask-form">
+        <input id="inv-ask-question" type="text" maxlength="500" required placeholder="e.g. Which receivables are overdue?">
+        <button class="inv-btn accent" type="submit">Ask</button>
+      </form>
+      <div id="inv-ask-answer" role="status" aria-live="polite"></div>
+    </section>
   `;
 }
 
@@ -448,6 +459,20 @@ if (root) {
     if (target) target.value = url;
     document.getElementById("inv-question").value = "Review this public website for commercial clarity, contact and pricing paths, transport security, and observable operational trust signals. Cite each finding and state crawl limitations.";
     document.getElementById("inv-form")?.requestSubmit();
+  });
+
+
+  root.addEventListener("submit", (e) => {
+    if (e.target?.id !== "inv-ask-form") return;
+    e.preventDefault();
+    const question = document.getElementById("inv-ask-question")?.value || "";
+    const target = document.getElementById("inv-ask-answer");
+    try {
+      const answer = answerReportQuestion(question, state.report);
+      target.innerHTML = `<div class="inv-ask-answer"><p>${esc(answer.answer).replaceAll("\\n", "<br>")}</p>${answer.evidence_refs.length ? `<small>Evidence: ${answer.evidence_refs.map(esc).join(" · ")}</small>` : ""}<small>Scope: current report only · ${esc(answer.status)}</small></div>`;
+    } catch (error) {
+      target.innerHTML = `<p class="inv-error">${esc(error.message)}</p>`;
+    }
   });
 
   root.addEventListener("change", async (e) => {

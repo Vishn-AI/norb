@@ -135,3 +135,12 @@
 @media(max-width:650px){.sesha-welcome{padding:32px 0 25px}.sesha-welcome h1{font-size:39px}.public-review{padding:14px}.public-review-controls{flex-direction:column}.public-review-controls button{width:100%}.welcome-actions{grid-template-columns:1fr}}
 
 .welcome-actions .investigate-launch-card,.welcome-actions .sample-launch-card{grid-column:auto;border-radius:2px}
+
+.inv-ask-card{margin-top:16px;display:grid;gap:14px}
+.inv-ask-card h3{margin:4px 0 6px;font-size:19px}
+.inv-ask-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.inv-ask-form input{min-width:0;width:100%;border:1px solid var(--line);border-radius:4px;padding:12px 14px;background:var(--paper);color:var(--ink);font:14px/1.4 inherit}
+.inv-ask-answer{border-top:1px solid var(--line);padding-top:14px}
+.inv-ask-answer p{white-space:normal;line-height:1.55;margin:0 0 10px}
+.inv-ask-answer small{display:block;color:var(--muted);font-size:11px;margin-top:6px;overflow-wrap:anywhere}
+@media(max-width:520px){.inv-ask-form{grid-template-columns:1fr}.inv-ask-form button{width:100%}}
