@@ -58,3 +58,13 @@ test("handles production finding strings as well as array-shaped conclusions", (
   assert.match(answer.answer, /Customer ownership is not confirmed/);
   assert.match(answer.answer, /Confirm ownership/);
 });
+
+test("handles a natural-language finding-title query with string conclusions", () => {
+  const reportWithString = {
+    ...report,
+    findings: [{ id: "RISK-002", category: "risk", title: "Customer concentration exposure", reasoning: "Evidence indicates a concentration risk.", uncertainty: "Customer ownership is not confirmed.", recommended_actions: ["Confirm ownership."], evidence: [{ ref: "risk.csv#row:2" }] }]
+  };
+  const answer = answerReportQuestion("Describe the concentration risk", reportWithString);
+  assert.match(answer.answer, /Evidence indicates a concentration risk/);
+  assert.match(answer.answer, /Customer ownership is not confirmed/);
+});

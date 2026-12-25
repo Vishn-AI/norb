@@ -106,9 +106,9 @@ export function answerReportQuestion(question, report) {
 
   if (selected.length) {
     const finding = selected[0];
-    const conclusions = finding.supported_conclusions || finding.reasoning || [];
-    const uncertainties = finding.uncertainties || (finding.uncertainty ? [finding.uncertainty] : []);
-    const actions = finding.recommended_actions || [];
+    const conclusions = asList(finding.supported_conclusions || finding.reasoning);
+    const uncertainties = asList(finding.uncertainties || finding.uncertainty);
+    const actions = asList(finding.recommended_actions);
     return result([
       clean(finding.title) || clean(finding.id),
       conclusions.length ? "Supported conclusions: " + conclusions.join(" ") : "",
