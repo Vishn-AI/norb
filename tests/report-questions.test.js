@@ -47,3 +47,14 @@ test("rejects empty or malformed input", () => {
   assert.throws(() => answerReportQuestion("", report), /Question/);
   assert.throws(() => answerReportQuestion("Summary", {}), /complete Sesha investigation report/);
 });
+
+test("handles production finding strings as well as array-shaped conclusions", () => {
+  const reportWithString = {
+    ...report,
+    findings: [{ id: "RISK-001", title: "Risk finding", reasoning: "Evidence indicates a concentration risk.", uncertainty: "Customer ownership is not confirmed.", recommended_actions: ["Confirm ownership."], evidence: [{ ref: "risk.csv#row:1" }] }]
+  };
+  const answer = answerReportQuestion("Explain RISK-001", reportWithString);
+  assert.match(answer.answer, /Evidence indicates a concentration risk/);
+  assert.match(answer.answer, /Customer ownership is not confirmed/);
+  assert.match(answer.answer, /Confirm ownership/);
+});

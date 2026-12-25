@@ -9,6 +9,7 @@ const money = (minor, currency) => {
   }
 };
 const unique = values => [...new Set(values.filter(Boolean).map(String))];
+const asList = value => Array.isArray(value) ? value : typeof value === "string" && value.trim() ? [value.trim()] : [];
 
 function evidenceRefs(findings) {
   return unique((findings || []).flatMap(f => (f.evidence || f.evidence_found || []).map(e => e.ref || e.source_ref)));
@@ -44,9 +45,9 @@ export function answerReportQuestion(question, report) {
     const selectedById = findings.filter(f => clean(f.id).toLowerCase() === requestedId.toLowerCase());
     if (selectedById.length) {
       const finding = selectedById[0];
-      const conclusions = finding.supported_conclusions || finding.reasoning || [];
-      const uncertainties = finding.uncertainties || (finding.uncertainty ? [finding.uncertainty] : []);
-      const actions = finding.recommended_actions || [];
+      const conclusions = asList(finding.supported_conclusions || finding.reasoning);
+      const uncertainties = asList(finding.uncertainties || finding.uncertainty);
+      const actions = asList(finding.recommended_actions);
       return result([
         clean(finding.title) || clean(finding.id),
         conclusions.length ? "Supported conclusions: " + conclusions.join(" ") : "",
