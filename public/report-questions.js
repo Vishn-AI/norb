@@ -39,6 +39,24 @@ export function answerReportQuestion(question, report) {
     limitations: ["This deterministic query reads only the supplied investigation report. It is not open-ended reasoning and does not verify the underlying business source again."]
   });
 
+  const requestedId = q.match(/\b(?:FIN|REV|REC|RISK|COM)-[A-Z0-9_-]+\b/i)?.[0];
+  if (requestedId) {
+    const selectedById = findings.filter(f => clean(f.id).toLowerCase() === requestedId.toLowerCase());
+    if (selectedById.length) {
+      const finding = selectedById[0];
+      const conclusions = finding.supported_conclusions || finding.reasoning || [];
+      const uncertainties = finding.uncertainties || (finding.uncertainty ? [finding.uncertainty] : []);
+      const actions = finding.recommended_actions || [];
+      return result([
+        clean(finding.title) || clean(finding.id),
+        conclusions.length ? "Supported conclusions: " + conclusions.join(" ") : "",
+        uncertainties.length ? "Uncertainty: " + uncertainties.join(" ") : "",
+        actions.length ? "Review actions: " + actions.join(" ") : ""
+      ].filter(Boolean).join("\n"), selectedById);
+    }
+    return result("Finding " + requestedId + " is not present in this report.", [], "unsupported");
+  }
+
   if (/\b(help|what can i ask|what can you answer)\b/i.test(q)) {
     return result("I can answer questions about this report's overall summary, overdue receivables, unmatched payments, expenses, or a finding by its ID or title. Ask about one of those subjects; I will cite the report evidence available for it.", []);
   }
@@ -82,11 +100,8 @@ export function answerReportQuestion(question, report) {
     );
   }
 
-  const id = q.match(/\b(?:FIN|REV|REC|RISK|COM)-[A-Z0-9_-]+\b/i)?.[0];
   const terms = q.toLowerCase().split(/[^a-z0-9]+/).filter(t => t.length > 3);
-  const selected = id
-    ? findings.filter(f => clean(f.id).toLowerCase() === id.toLowerCase())
-    : findings.filter(f => terms.some(term => [f.id, f.title, f.category].join(" ").toLowerCase().includes(term)));
+  const selected = findings.filter(f => terms.some(term => [f.id, f.title, f.category].join(" ").toLowerCase().includes(term)));
 
   if (selected.length) {
     const finding = selected[0];
