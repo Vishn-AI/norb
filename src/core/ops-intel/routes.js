@@ -5,6 +5,7 @@
 
 import { analyzeFinance } from "./finance-engine.js";
 import { evaluateFreightDispute } from "./freight-disputes.js";
+import { reviewOrderExceptions } from "./order-exceptions.js";
 import { normalizeRecords } from "./csv-ingest.js";
 import { WORKER_CONTRACTS } from "./workers.js";
 import {
@@ -17,7 +18,8 @@ const OWNED_PREFIXES = [
   "/api/investigations",
   "/api/ops-intel",
   "/api/finance/analyze",
-  "/api/freight-disputes"
+  "/api/freight-disputes",
+  "/api/order-exceptions"
 ];
 
 function jsonResponse(body, status = 200, extraHeaders = {}) {
@@ -122,6 +124,26 @@ export async function handleOpsIntelRequest(request, deps = {}) {
       const body = await readJsonBody(request);
       const report = await runInvestigation(body, deps);
       return jsonResponse({ ok: true, report });
+    }
+
+    if (method === "GET" && clean === "/api/order-exceptions/capabilities") {
+      return jsonResponse({
+        ok: true,
+        workflow: "merchant_order_exception_review",
+        input: ["order_id", "status", "fulfillment_status", "created_at", "promised_ship_at", "shipped_at", "last_tracking_event_at", "expected_delivery_at", "delivered_at"],
+        exception_types: ["overdue_fulfillment", "missing_ship_promise", "stalled_tracking", "delivery_past_estimate", "duplicate_order_record"],
+        limits: { max_orders: 5000, default_stale_tracking_hours: 48, max_stale_tracking_hours: 720 },
+        persistence: "not_enabled_for_this_stateless_review_endpoint",
+        external_actions: false,
+        source_verification: "not_configured",
+        note: "Reviews merchant-supplied order exports. Findings require confirmation against the authoritative commerce system; no records are changed."
+      });
+    }
+
+    if (method === "POST" && clean === "/api/order-exceptions/review") {
+      const body = await readJsonBody(request);
+      const result = reviewOrderExceptions(body);
+      return jsonResponse({ ok: true, result, operational_boundary: "Read-only review of supplied order records. No live commerce system was queried and no external action was executed." });
     }
 
     if (method === "GET" && clean === "/api/freight-disputes/capabilities") {
