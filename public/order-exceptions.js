@@ -49,7 +49,8 @@ $("#run-review").addEventListener("click", async () => {
     });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error?.message || "Order review failed.");
-    render(payload.result, payload.review_record);\n    await loadSavedCases();
+    render(payload.result, payload.review_record);
+    await loadSavedCases();
   } catch (error) {
     errorNode.textContent = error.message || "Order review failed.";
   } finally {
