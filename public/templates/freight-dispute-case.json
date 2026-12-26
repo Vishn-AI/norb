@@ -1,0 +1,50 @@
+{
+  "invoice": {
+    "id": "DEMO-FRT-001",
+    "number": "DEMO-1001",
+    "currency": "USD",
+    "total_minor": 125000
+  },
+  "remittance": {
+    "id": "DEMO-REM-001",
+    "invoice_id": "DEMO-FRT-001",
+    "currency": "USD",
+    "paid_minor": 100000
+  },
+  "ledger_entries": [
+    {
+      "id": "DEMO-PAY-001",
+      "invoice_id": "DEMO-FRT-001",
+      "kind": "payment",
+      "currency": "USD",
+      "status": "posted",
+      "amount_minor": 100000,
+      "source_ref": "synthetic-ledger:PAY-001"
+    }
+  ],
+  "deductions": [
+    {
+      "id": "DEMO-DED-001",
+      "code": "detention",
+      "amount_minor": 25000,
+      "status": "pending",
+      "evidence": [
+        {
+          "id": "DEMO-EV-001",
+          "source_type": "rate_confirmation",
+          "source_ref": "synthetic-docs:rate-confirmation-page-1",
+          "observed_at": "2026-12-20T10:00:00Z",
+          "polarity": "supporting"
+        },
+        {
+          "id": "DEMO-EV-002",
+          "source_type": "proof_of_delivery",
+          "source_ref": "synthetic-docs:pod-page-1",
+          "observed_at": "2026-12-20T10:15:00Z",
+          "polarity": "neutral"
+        }
+      ]
+    }
+  ],
+  "provenance": "synthetic_demonstration_records"
+}
