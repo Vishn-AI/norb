@@ -45,7 +45,7 @@ const server = createServer(async (req, res) => {
         headers: { "content-type": req.headers["content-type"] || "application/json" },
         body: method === "GET" || method === "HEAD" ? undefined : Buffer.concat(chunks)
       });
-      const webRes = await handleOpsIntelRequest(webReq);
+      const webRes = await handleOpsIntelRequest(webReq, { store });
       if (webRes) {
         res.writeHead(webRes.status, Object.fromEntries(webRes.headers.entries()));
         res.end(Buffer.from(await webRes.arrayBuffer()));
