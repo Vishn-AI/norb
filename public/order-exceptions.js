@@ -49,7 +49,7 @@ $("#run-review").addEventListener("click", async () => {
     });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error?.message || "Order review failed.");
-    render(payload.result);
+    render(payload.result, payload.review_record);\n    await loadSavedCases();
   } catch (error) {
     errorNode.textContent = error.message || "Order review failed.";
   } finally {
@@ -58,7 +58,7 @@ $("#run-review").addEventListener("click", async () => {
   }
 });
 
-function render(result) {
+function render(result, reviewRecord = null) {
   const root = $("#order-results");
   const summary = result.summary;
   root.innerHTML = `
@@ -79,6 +79,38 @@ function render(result) {
           <div class="order-evidence">${item.evidence.map((e) => escapeHtml(e.field) + " = " + escapeHtml(JSON.stringify(e.value))).join(" · ")}</div>
         </div>
       </article>`).join("") : "<p>No exceptions were identified in the supplied snapshot. This does not establish that the source system is complete or error-free.</p>"}
-    <div class="order-boundary">Input consistency checked. External source verification: not configured. External actions executed: 0.</div>
+    <div class="order-boundary">Input consistency checked. External source verification: not configured. External actions executed: 0.${reviewRecord ? ` Saved ${payloadCaseCount(result)} case record(s) to this browser session.` : " This local review was not persisted."}</div>
   `;
 }
+
+
+async function loadSavedCases() {
+  const root = $("#saved-cases");
+  try {
+    const response = await fetch("/api/order-exceptions/cases?limit=100", { headers: { accept: "application/json" } });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || "Saved cases are unavailable.");
+    renderSavedCases(payload.cases || []);
+  } catch (error) {
+    root.innerHTML = `<p class="saved-empty">${escapeHtml(error.message || "Saved cases are unavailable.")}</p>`;
+  }
+}
+
+function renderSavedCases(cases) {
+  const root = $("#saved-cases");
+  if (!cases.length) {
+    root.innerHTML = '<p class="saved-empty">No saved cases in this browser session.</p>';
+    return;
+  }
+  root.innerHTML = cases.map(item => `
+    <article class="saved-case">
+      <div><strong>${escapeHtml(item.priority)} · ${escapeHtml(item.status)}</strong><small>${escapeHtml(item.case_id)}</small></div>
+      <div><strong>${escapeHtml(item.title)} — ${escapeHtml(item.order_id)}</strong><small>${escapeHtml(item.type)} · Review ${escapeHtml(item.review_id)} · ${escapeHtml(item.created_at)}</small><small>${escapeHtml(item.explanation)}</small></div>
+    </article>`).join("");
+}
+
+function payloadCaseCount(result) {
+  return Array.isArray(result.exceptions) ? result.exceptions.length : 0;
+}
+
+loadSavedCases();
