@@ -116,8 +116,6 @@ export class JsonStore {
     const state = await this.#read();
     return state.receivablesPlans ?? [];
   }
-}
-
 
   async createOrderExceptionReview(review, cases) {
     if (!review || typeof review !== "object" || !Array.isArray(cases)) throw new Error("Review and case records are required.");
@@ -146,3 +144,4 @@ export class JsonStore {
     const state = await this.#read();
     return (state.orderExceptionCases ?? []).find(item => item.case_id === id) ?? null;
   }
+}
