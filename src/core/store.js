@@ -14,14 +14,14 @@ export class JsonStore {
     try { await readFile(this.file, "utf8"); }
     catch (error) {
       if (error.code !== "ENOENT") throw error;
-      await this.#write({ responsibilities: [], assets: [], approvals: [], receivablesAssessments: [], receivablesPlans: [] });
+      await this.#write({ responsibilities: [], assets: [], approvals: [], receivablesAssessments: [], receivablesPlans: [], orderExceptionReviews: [], orderExceptionCases: [] });
     }
   }
 
   async #read() {
     try { return JSON.parse(await readFile(this.file, "utf8")); }
     catch (error) {
-      if (error.code === "ENOENT") return { responsibilities: [], assets: [], approvals: [] };
+      if (error.code === "ENOENT") return { responsibilities: [], assets: [], approvals: [], orderExceptionReviews: [], orderExceptionCases: [] };
       throw error;
     }
   }
@@ -117,3 +117,32 @@ export class JsonStore {
     return state.receivablesPlans ?? [];
   }
 }
+
+
+  async createOrderExceptionReview(review, cases) {
+    if (!review || typeof review !== "object" || !Array.isArray(cases)) throw new Error("Review and case records are required.");
+    return this.transaction(state => {
+      state.orderExceptionReviews ??= [];
+      state.orderExceptionCases ??= [];
+      state.orderExceptionReviews.unshift(review);
+      state.orderExceptionReviews = state.orderExceptionReviews.slice(0, 200);
+      state.orderExceptionCases.unshift(...cases);
+      state.orderExceptionCases = state.orderExceptionCases.slice(0, 1000);
+      return { review, savedCases: cases.length };
+    });
+  }
+
+  async listOrderExceptionReviews(limit = 20) {
+    const state = await this.#read();
+    return (state.orderExceptionReviews ?? []).slice(0, Math.max(1, Math.min(100, Number(limit) || 20)));
+  }
+
+  async listOrderExceptionCases(limit = 100) {
+    const state = await this.#read();
+    return (state.orderExceptionCases ?? []).slice(0, Math.max(1, Math.min(500, Number(limit) || 100)));
+  }
+
+  async getOrderExceptionCase(id) {
+    const state = await this.#read();
+    return (state.orderExceptionCases ?? []).find(item => item.case_id === id) ?? null;
+  }
