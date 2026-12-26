@@ -35,8 +35,14 @@ function shellHtml() {
     </div>
 
     <form class="inv-card" id="inv-form">
-      <h3>1 · Provide business evidence</h3>
-      <p class="inv-hint">Upload or paste non-confidential financial records. Sesha analyses the supplied records only; it does not infer missing transactions or silently fill gaps.</p>
+      <h3>1 · Investigate a public business website</h3>
+      <p class="inv-hint">Enter a public website to examine its accessible pages and identify evidence-backed operational signals. Public pages only: no login pages, private systems or confidential URLs.</p>
+      <label class="inv-field">Public website URL
+        <input type="url" id="inv-website-url" placeholder="https://example.com" autocomplete="url" inputmode="url">
+      </label>
+
+      <h3 class="inv-mt-20">2 · Add a business question</h3>
+      <p class="inv-hint">Tell the investigation what to examine. You can run a website-only review or combine it with non-confidential financial records.</p>
       <div class="inv-grid-2">
 <div class="inv-grid-2">
           <label class="inv-field">Analysis as-of date
@@ -53,8 +59,8 @@ function shellHtml() {
         <textarea id="inv-question" placeholder="e.g. Where is our cash tied up and which customer balances should we review first?"></textarea>
       </label>
 
-      <h3 class="inv-mt-20">2 · Attach financial CSV records (optional)</h3>
-      <p class="inv-hint">CSV files are read into the request and analysed deterministically. Include due_date on invoices and invoice_id on payments for strongest matching. Missing fields produce stated limitations, not guessed values.</p>
+      <h3 class="inv-mt-20">3 · Attach financial CSV records (optional)</h3>
+      <p class="inv-hint">CSV files are read into the request and analysed deterministically. Use synthetic or explicitly approved non-confidential data only. Include due_date on invoices and invoice_id on payments for strongest matching. Missing fields produce stated limitations, not guessed values.</p>
       <div class="inv-uploads">
         <div class="inv-upload">
           <label for="inv-file-invoices">Invoices CSV</label>
@@ -532,11 +538,12 @@ if (root) {
 
   document.getElementById("inv-form").addEventListener("submit", async (e) => {
     e.preventDefault();
+    const websiteUrl = document.getElementById("inv-website-url").value.trim();
     const csvText = document.getElementById("inv-csv-text").value.trim();
     const csvKind = document.getElementById("inv-csv-kind").value;
     const files = Object.values(state.files).filter(Boolean);
-    if (!csvText && !files.length) {
-      setStatus("Attach at least one financial CSV or paste financial records. A report cannot be produced without source data.", "error");
+    if (!websiteUrl && !csvText && !files.length) {
+      setStatus("Enter a public business website or provide at least one financial CSV. A report needs a source to examine.", "error");
       return;
     }
     const payload = {
@@ -544,6 +551,7 @@ if (root) {
       currency: document.getElementById("inv-currency").value,
       question: document.getElementById("inv-question").value.trim() || undefined
     };
+    if (websiteUrl) payload.website_url = websiteUrl;
     if (files.length) payload.csvFiles = files;
     if (csvText) {
       payload.csv = csvText;
