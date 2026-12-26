@@ -1,6 +1,6 @@
 # Sesha
 
-Sesha is Vishn's business-operations intelligence system. The current public deployment focuses on financial operations: read-only investigation of public business websites and analysis of user-supplied CSV/JSON financial records. It coordinates ten registered specialist roles, persists investigation state in Durable Object SQLite, verifies source references and financial totals, and produces reports and human-review drafts. It is a functioning but bounded system; it is not yet a general-purpose assistant or an autonomous operator connected to live business systems.
+Sesha is Vishn's business-operations intelligence system. The current public deployment focuses on read-only operational investigations: public website and financial-record analysis, freight invoice dispute review, and a new merchant order-exception review over user-supplied order exports. It coordinates ten registered specialist roles, persists investigation state in Durable Object SQLite, verifies source references and financial totals, and produces reports and human-review drafts. It is a functioning but bounded system; it is not yet a general-purpose assistant or an autonomous operator connected to live business systems.
 
 ## Run locally
 
@@ -61,6 +61,10 @@ The first narrow vertical slice is available at `/freight-dispute.html` in the w
 - The page includes a synthetic case fixture at `/templates/freight-dispute-case.json`; use synthetic or appropriately authorised non-confidential records only.
 
 This is an evaluation workflow, not a collections service. It does not submit claims, contact shippers, alter accounting records or guarantee recovered cash. See [the freight dispute pilot scope](docs/first-pilot-offer.md).
+
+## Merchant order exceptions
+
+The `/order-exceptions.html` workbench reviews merchant-supplied order JSON for overdue fulfilment, missing ship commitments, stalled tracking, delivery estimates that have passed and duplicate order records. Findings retain field-level evidence. This is a stateless, read-only review; it does not connect to a commerce platform, create durable cases, contact customers or carriers, or change orders. See [the order exception review contract](docs/order-exception-review.md).
 
 ## User dialogue
 

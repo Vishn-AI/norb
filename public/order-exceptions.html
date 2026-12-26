@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f7f7f5">
+  <meta name="description" content="Review merchant order exports for overdue fulfilment, stalled tracking and delivery exceptions.">
+  <title>Order exceptions — Vishn Operations</title>
+  <link rel="icon" href="/vishn-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/app.css">
+  <style>
+    .order-page{max-width:1040px;margin:0 auto;padding:44px 32px 80px}
+    .order-kicker{font:11px/1.4 ui-monospace,monospace;letter-spacing:.12em;color:#73766f}
+    .order-page h1{font-size:clamp(32px,5vw,52px);line-height:1.04;letter-spacing:-.045em;font-weight:550;margin:18px 0 14px}
+    .order-page h1 em{font-family:Georgia,serif;font-weight:400}
+    .order-intro{max-width:680px;color:#62665f;line-height:1.7}
+    .order-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:32px 0}
+    .order-card{border:1px solid #e1e2dc;border-radius:14px;background:#fff;padding:20px}
+    .order-card h2{font-size:15px;font-weight:600;margin:0 0 12px}
+    .order-card p,.order-card small{color:#73766f;line-height:1.55}
+    .order-card textarea{width:100%;min-height:240px;border:1px solid #d9dbd3;border-radius:9px;padding:12px;font:12px/1.55 ui-monospace,monospace;resize:vertical;background:#fbfbf9;color:#242720}
+    .order-controls{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin-top:14px}
+    .order-controls label{display:grid;gap:6px;font-size:12px;color:#5e625b}
+    .order-controls input{border:1px solid #d9dbd3;border-radius:8px;padding:9px 10px;background:white;color:#242720}
+    .order-button{border:0;border-radius:8px;padding:11px 16px;background:#20241f;color:#fff;font-weight:600;cursor:pointer}
+    .order-button:disabled{opacity:.5;cursor:wait}
+    .order-results{margin-top:30px}
+    .order-summary{display:flex;gap:24px;flex-wrap:wrap;padding:18px 0;border-block:1px solid #e1e2dc}
+    .order-stat strong{display:block;font-size:26px;font-weight:550;letter-spacing:-.04em}
+    .order-stat span{font-size:11px;color:#777a73;text-transform:uppercase;letter-spacing:.08em}
+    .order-case{border-bottom:1px solid #e8e9e4;padding:18px 0;display:grid;grid-template-columns:130px 1fr;gap:14px}
+    .order-priority{font:11px ui-monospace,monospace;text-transform:uppercase;color:#8a4a23}
+    .order-case h3{font-size:15px;margin:0 0 6px}
+    .order-case p{font-size:13px;color:#646860;line-height:1.55;margin:4px 0}
+    .order-evidence{font:11px/1.5 ui-monospace,monospace;color:#767a72;overflow-wrap:anywhere}
+    .order-boundary{margin-top:24px;padding:14px 16px;border:1px solid #e1e2dc;border-radius:10px;background:#fafaf7;color:#62665f;font-size:12px;line-height:1.6}
+    .order-error{color:#9d392f;font-size:13px;margin-top:12px}
+    @media(max-width:720px){.order-page{padding:28px 18px 60px}.order-grid{grid-template-columns:1fr}.order-case{grid-template-columns:1fr;gap:6px}}
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="sidebar-top"><a class="brand" href="/"><img src="/vishn-mark.svg" alt="" width="27" height="27"><span>Vishn Operations</span></a></div>
+    <div class="side-section"><div class="side-label">WORKSPACE</div>
+      <a class="side-link" href="/">Operations</a>
+      <a class="side-link" href="/investigate.html">Investigate</a>
+      <a class="side-link" href="/freight-dispute.html">Freight disputes</a>
+      <a class="side-link selected" href="/order-exceptions.html">Order exceptions</a>
+    </div>
+    <div class="sidebar-bottom"><div class="account-copy"><strong>Vishn Operations</strong><small>Read-only evaluation</small></div></div>
+  </aside>
+  <main class="main-panel">
+    <header class="chat-header"><div class="header-product"><a href="/" class="header-product-name">Vishn Operations</a><span class="header-divider">/</span><span class="header-context">Order exceptions</span></div><div class="header-right"><span class="workspace-tag">Read-only review</span></div></header>
+    <section class="order-page">
+      <div class="order-kicker">OPERATIONAL REVIEW / MERCHANT FULFILMENT</div>
+      <h1>Find the orders<br><em>that need attention.</em></h1>
+      <p class="order-intro">Review an authorised order export for overdue fulfilment, missing ship commitments, stalled tracking, missed delivery estimates and duplicate records. Each finding is tied to the fields that support it.</p>
+      <div class="order-grid">
+        <section class="order-card">
+          <h2>Order records</h2>
+          <p>Paste a JSON array of orders or upload a JSON file containing an <code>orders</code> array.</p>
+          <textarea id="orders-json" spellcheck="false" aria-label="Order records JSON" placeholder='{"orders":[{"order_id":"ORD-1001","status":"paid","fulfillment_status":"unfulfilled","created_at":"2026-12-20T10:00:00Z","promised_ship_at":"2026-12-22T10:00:00Z"}]}'></textarea>
+          <div class="order-controls"><label>Upload JSON<input id="orders-file" type="file" accept=".json,application/json"></label></div>
+        </section>
+        <section class="order-card">
+          <h2>Review settings</h2>
+          <p>Choose the date against which the order commitments should be evaluated.</p>
+          <div class="order-controls"><label>Review as of<input id="as-of" type="datetime-local"></label><label>Stalled tracking threshold (hours)<input id="stale-hours" type="number" min="1" max="720" value="48"></label></div>
+          <div class="order-controls"><button class="order-button" id="run-review" type="button">Review orders →</button></div>
+          <p id="order-error" class="order-error" role="alert"></p>
+          <p><small>Accepted fields: order_id, status, fulfillment_status, created_at, promised_ship_at, shipped_at, last_tracking_event_at, expected_delivery_at, delivered_at, source_reference.</small></p>
+        </section>
+      </div>
+      <section class="order-results" id="order-results" aria-live="polite"></section>
+      <div class="order-boundary"><strong>Evidence boundary.</strong> This review analyses only the records you provide. It does not connect to Shopify or another commerce system, prove that the export is complete, contact customers or carriers, change orders, or execute remediation. Confirm every case in the merchant's authoritative system before acting. Use synthetic or appropriately anonymised data in this public evaluation deployment.</div>
+    </section>
+  </main>
+</div>
+<script type="module" src="/order-exceptions.js"></script>
+</body>
+</html>
