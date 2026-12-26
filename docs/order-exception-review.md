@@ -60,3 +60,9 @@ The browser workbench is `/order-exceptions.html`. The endpoint is currently sta
 ## Verification
 
 The unit tests cover each exception rule, date and input validation, duplicate handling, cancelled/refunded exclusions, evidence fields and the zero-side-effect boundary. Route tests cover the public capability contract, evidence-linked response and invalid-input handling. A passing test suite establishes only the specified behaviour on tested inputs; it does not establish a working live integration or customer outcome.
+
+## Persistence boundary
+
+Each anonymous browser session receives its own Durable Object-backed workspace. The review record and generated exception cases are retained in that session, with a bounded history (200 reviews and 1,000 cases). This is persistence, not authenticated multi-tenant isolation: the current public evaluation does not establish user identity, organisation membership, role-based access, or production confidentiality. Use synthetic or appropriately anonymised data only.
+
+A saved case means that a finding was recorded for follow-up. It does not mean the merchant's authoritative order system was checked, the exception was resolved, or any external action occurred. No Shopify or other live commerce connector is configured.
