@@ -142,7 +142,9 @@ export async function handleOpsIntelRequest(request, deps = {}) {
 
     if (method === "POST" && clean === "/api/order-exceptions/review") {
       const body = await readJsonBody(request);
-      const result = reviewOrderExceptions(body);
+      let result;
+      try { result = reviewOrderExceptions(body); }
+      catch (error) { throw new OpsIntelError("INVALID_INPUT", String(error?.message || "Invalid order review input."), 400); }
       return jsonResponse({ ok: true, result, operational_boundary: "Read-only review of supplied order records. No live commerce system was queried and no external action was executed." });
     }
 
