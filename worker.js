@@ -144,7 +144,7 @@ export class SeshaState {
         await this.store.transaction(state=>{const i=state.responsibilities.findIndex(x=>x.id===responsibility.id);if(i<0)throw new Error("Responsibility disappeared during delivery recording.");state.responsibilities[i]=updated;state.deliveries.unshift({responsibilityId:responsibility.id,...delivery,assetId:asset.id});});
         return json({responsibility:updated,delivery,message:"The email provider accepted the send request. This does not prove inbox delivery or recipient receipt."});
       }
-      if(method==="GET"&&path==="/api/order-exceptions/capabilities")return json({ok:true,limits:{max_orders_per_review:5000,max_stale_tracking_hours:720,max_saved_cases:1000},persistence:"durable_object_per_browser_session",source_verification:"not_configured",external_actions:false});
+      if(method==="GET"&&path==="/api/order-exceptions/capabilities")return json({ok:true,workflow:"merchant_order_exception_review",capabilities:["overdue_fulfillment","missing_ship_promise","stalled_tracking","delivery_past_estimate","duplicate_order_record"],limits:{max_orders_per_review:5000,max_stale_tracking_hours:720,max_saved_cases:1000},persistence:"durable_object_per_browser_session",source_verification:"not_configured",external_actions:false});
       if(method==="GET"&&path==="/api/order-exceptions/cases"){
         const limit=Math.max(1,Math.min(500,Number(url.searchParams.get("limit"))||100));
         return json({ok:true,cases:await this.store.listOrderExceptionCases(limit)});
@@ -157,7 +157,7 @@ export class SeshaState {
         const input=await readBody();
         let result;
         try{result=reviewOrderExceptions(input);}
-        catch(error){return json({error:error.message||"Invalid order review input."},400);}
+        catch(error){return json({ok:false,error:{code:"INVALID_INPUT",message:String(error?.message||"Invalid order review input.")}},400);}
         const cases=createOrderExceptionCaseRecords(result);
         const reviewRecord={review_id:result.review_id,generated_at:result.generated_at,summary:result.summary,source:result.source};
         const saved=await this.store.createOrderExceptionReview(reviewRecord,cases);
