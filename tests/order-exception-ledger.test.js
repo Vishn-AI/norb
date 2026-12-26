@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createOrderExceptionCaseRecords } from "./order-exception-ledger.js";
+import { createOrderExceptionCaseRecords } from "../src/core/ops-intel/order-exception-ledger.js";
 
 const review = {
   review_id: "review-001",
