@@ -88,12 +88,12 @@ test("export and approval-decision endpoints produce real downloads and honest n
   assert.equal(badDec.status, 400);
 });
 
-test("Pages Function runs investigation routes even when SESHA_API is missing and proxies non-owned paths when bound", async () => {
+test("Pages Function proxies API routes to the session-aware Sesha Worker", async () => {
   const withoutBinding = await onRequest({
     request: post("/api/investigations/run", { demo: true }),
     env: {}
   });
-  assert.equal(withoutBinding.status, 200);
+  assert.equal(withoutBinding.status, 503);
 
   const healthMissing = await onRequest({
     request: new Request("https://sesha.pages.dev/api/health"),
@@ -101,24 +101,17 @@ test("Pages Function runs investigation routes even when SESHA_API is missing an
   });
   assert.equal(healthMissing.status, 503);
 
-  let proxiedUrl = null;
+  const proxiedRequests = [];
   const mockEnv = {
     SESHA_API: {
       fetch: async (req) => {
-        proxiedUrl = req.url;
+        proxiedRequests.push(req.url);
         return new Response(JSON.stringify({ proxied: true }), { status: 200, headers: { "content-type": "application/json" } });
       }
     }
   };
-  const proxied = await onRequest({ request: new Request("https://sesha.pages.dev/api/health"), env: mockEnv });
+  const proxied = await onRequest({ request: post("/api/investigations/run", { demo: true }), env: mockEnv });
   assert.equal(proxied.status, 200);
   assert.equal((await proxied.json()).proxied, true);
-  assert.ok(proxiedUrl.endsWith("/api/health"));
-
-  const unknownOps = await handleOpsIntelRequest(new Request("https://sesha.pages.dev/api/investigations/nonexistent"));
-  assert.equal(unknownOps.status, 404);
-  assert.equal(await handleOpsIntelRequest(new Request("https://sesha.pages.dev/api/reports/summary")), null);
-
-  const options = await handleOpsIntelRequest(new Request("https://sesha.pages.dev/api/investigations/run", { method: "OPTIONS" }));
-  assert.equal(options.status, 204);
+  assert.ok(proxiedRequests[0].endsWith("/api/investigations/run"));
 });
