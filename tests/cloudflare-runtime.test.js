@@ -118,6 +118,41 @@ test("new responsibilities schedule one execution alarm", async () => {
 });
 
 
+test("Cloudflare runtime persists order exception reviews and cases in the session Durable Object", async () => {
+  const storage = fakeStorage();
+  const state = new SeshaState(context(storage), env);
+  const payload = {
+    asOf: "2026-12-26T10:00:00.000Z",
+    orders: [{
+      order_id: "ORD-1001",
+      status: "paid",
+      fulfillment_status: "unfulfilled",
+      created_at: "2026-12-20T10:00:00.000Z",
+      promised_ship_at: "2026-12-22T10:00:00.000Z",
+      source_reference: "export-row-1"
+    }]
+  };
+  const created = await state.fetch(new Request("https://sesha.test/api/order-exceptions/review", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload)
+  }));
+  assert.equal(created.status, 200);
+  const createdBody = await created.json();
+  assert.equal(createdBody.saved_cases, 1);
+  assert.ok(createdBody.review_record.review_id);
+
+  const casesResponse = await state.fetch(new Request("https://sesha.test/api/order-exceptions/cases"));
+  const casesBody = await casesResponse.json();
+  assert.equal(casesBody.cases.length, 1);
+  assert.equal(casesBody.cases[0].status, "open");
+  assert.equal(casesBody.cases[0].review_id, createdBody.review_record.review_id);
+
+  const reviewsResponse = await state.fetch(new Request("https://sesha.test/api/order-exceptions/reviews"));
+  const reviewsBody = await reviewsResponse.json();
+  assert.equal(reviewsBody.reviews.length, 1);
+});
+
 test("Cloudflare Worker exposes the native Vishn dialogue route", async () => {
   const state = new SeshaState(context(), env);
   const response = await state.fetch(new Request("https://sesha.test/api/intelligence/respond", {
