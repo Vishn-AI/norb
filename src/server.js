@@ -27,7 +27,7 @@ async function body(req) {
   let raw = "";
   for await (const chunk of req) {
     raw += chunk;
-    if (raw.length > 1024 * 1024) throw new Error("Request exceeds 1 MB.");
+    if (raw.length > 3 * 1024 * 1024) throw new Error("Request exceeds 3 MB.");
   }
   return raw ? JSON.parse(raw) : {};
 }
