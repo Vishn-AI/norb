@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f7f7f5">
-  <meta name="description" content="Sesha reviews public business websites and financial records, producing source-linked receivables findings and draft next steps.">
-  <title>Sesha</title>
-  <meta name="application-name" content="Sesha">
-  <link rel="icon" href="/sesha-mark.svg" type="image/svg+xml">
+  <meta name="description" content="Vishn Operations reviews public business websites and financial records, producing source-linked receivables findings and draft next steps.">
+  <title>Vishn Operations</title>
+  <meta name="application-name" content="Vishn Operations">
+  <link rel="icon" href="/vishn-mark.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;550;600;650;700;750&display=swap" rel="stylesheet">
@@ -18,7 +18,7 @@
 <div class="app-shell">
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-top">
-      <a class="brand" href="/" aria-label="Sesha home"><img src="/sesha-mark.svg" alt="" width="27" height="27"><span>Sesha</span></a>
+      <a class="brand" href="/" aria-label="Vishn Operations home"><img src="/vishn-mark.svg" alt="" width="27" height="27"><span>Vishn Operations</span></a>
       <button class="icon-button close-sidebar" id="close-sidebar" aria-label="Close sidebar">×</button>
       <button class="icon-button sidebar-toggle" id="sidebar-collapse" aria-label="Collapse sidebar">☰</button>
     </div>
@@ -37,10 +37,10 @@
       <div id="recent-list"><p class="sidebar-empty">Your tasks will appear here.</p></div>
     </div>
     <div class="sidebar-bottom">
-      <div class="runtime-card"><span class="runtime-dot" id="runtime-dot"></span><div><strong id="runtime-label">Checking runtime</strong><small id="runtime-detail">Connecting to Sesha</small></div></div>
+      <div class="runtime-card"><span class="runtime-dot" id="runtime-dot"></span><div><strong id="runtime-label">Checking runtime</strong><small id="runtime-detail">Connecting to Vishn Operations</small></div></div>
       <div class="sidebar-account">
-        <div class="account-avatar">S</div>
-        <div class="account-copy"><strong>Sesha workspace</strong><small>Read-only evaluation</small></div>
+        <div class="account-avatar">V</div>
+        <div class="account-copy"><strong>Vishn Operations workspace</strong><small>Read-only evaluation</small></div>
         <span class="account-menu">···</span>
       </div>
     </div>
@@ -49,15 +49,15 @@
   <main class="main-panel">
     <header class="chat-header">
       <button class="icon-button open-sidebar" id="open-sidebar" aria-label="Open sidebar">☰</button>
-      <div class="header-product"><span class="header-product-name">Sesha</span><span class="header-divider">/</span><span class="header-context">Operations</span><span class="chevron">⌄</span></div>
+      <div class="header-product"><span class="header-product-name">Vishn Operations</span><span class="header-divider">/</span><span class="header-context">Operations</span><span class="chevron">⌄</span></div>
       <div class="header-right"><span class="workspace-tag"><i></i><span id="header-state">Connecting</span></span></div>
     </header>
 
     <section class="conversation" id="conversation">
       <div class="welcome sesha-welcome" id="welcome">
-        <div class="welcome-eyebrow">SESHA / FINANCIAL OPERATIONS</div>
+        <div class="welcome-eyebrow">VISHN OPERATIONS / FINANCIAL OPERATIONS</div>
         <h1>Know what is owed.<br><em>Know what needs review.</em></h1>
-        <p>Sesha examines invoice and payment records, calculates receivables ageing, identifies unmatched-payment candidates and flags records that deserve verification. Findings stay tied to their source. No ledger changes are made.</p>
+        <p>Vishn Operations examines invoice and payment records, calculates receivables ageing, identifies unmatched-payment candidates and flags records that deserve verification. Findings stay tied to their source. No ledger changes are made.</p>
         <div class="welcome-actions">
           <button class="investigate-launch-card" type="button" id="open-investigate-card"><span class="suggestion-icon">⌕</span><span class="suggestion-copy"><strong>Run a financial investigation</strong><small>Reconcile invoices, payments and expense records.</small></span><span class="suggestion-arrow">↗</span></button>
           <a class="investigate-launch-card" href="/freight-dispute.html"><span class="suggestion-icon">≋</span><span class="suggestion-copy"><strong>Review a freight short-pay</strong><small>Reconcile a disputed invoice, remittance, ledger and evidence.</small></span><span class="suggestion-arrow">↗</span></a>
@@ -72,7 +72,7 @@
         <div class="task-progress" id="task-progress"></div>
         <div class="task-columns">
           <section class="task-section"><div class="section-kicker">WORK RECORD</div><h3>Execution history</h3><div id="operations-list"></div></section>
-          <section class="task-section"><div class="section-kicker">CURRENT POSITION</div><h3>What Sesha knows</h3><div id="task-findings"></div></section>
+          <section class="task-section"><div class="section-kicker">CURRENT POSITION</div><h3>What Vishn Operations knows</h3><div id="task-findings"></div></section>
         </div>
         <section class="task-section asset-section" id="asset-section"><div class="section-kicker">OUTPUT</div><h3>Working document</h3><div id="asset-content"></div></section>
         <section class="task-section" id="approval-section"></section>
@@ -92,10 +92,10 @@
       </div>
       <form class="composer" id="composer">
         <button type="button" class="composer-add" id="attach-button" aria-label="Attach source information" title="Attach source records">＋</button>
-        <textarea id="prompt" rows="1" placeholder="Ask about recorded operations…" aria-label="Message Sesha"></textarea>
-        <div class="composer-bottom"><span class="composer-hint">Sesha · Evidence-backed workspace queries</span><div class="composer-actions"><span class="composer-mode">Business operations <span>⌄</span></span><button class="send-button" id="send-button" type="submit" aria-label="Send message">↑</button></div></div>
+        <textarea id="prompt" rows="1" placeholder="Ask about recorded operations…" aria-label="Message Vishn Operations"></textarea>
+        <div class="composer-bottom"><span class="composer-hint">Vishn Operations · Evidence-backed workspace queries</span><div class="composer-actions"><span class="composer-mode">Business operations <span>⌄</span></span><button class="send-button" id="send-button" type="submit" aria-label="Send message">↑</button></div></div>
       </form>
-      <div class="composer-disclaimer">Sesha can make mistakes. Review evidence before approving consequential actions.</div>
+      <div class="composer-disclaimer">Vishn Operations can make mistakes. Review evidence before approving consequential actions.</div>
     </div>
   </main>
 </div>
