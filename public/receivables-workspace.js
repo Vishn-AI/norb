@@ -47,7 +47,7 @@ function appendResult(assessment, intelligence = null) {
   ).join("");
   const node = document.createElement("section");
   node.className = "results-area";
-  node.innerHTML = '<div class="answer-intro"><div class="assistant-avatar">s</div><div><div class="answer-byline">SESHA · RECEIVABLES OPERATIONS</div><h2>Assessment complete</h2><p class="answer-summary">Source records reconciled using explicit invoice, customer and currency references.</p></div></div>' +
+  node.innerHTML = '<div class="answer-intro"><div class="assistant-avatar">s</div><div><div class="answer-byline">VISHN OPERATIONS · RECEIVABLES OPERATIONS</div><h2>Assessment complete</h2><p class="answer-summary">Source records reconciled using explicit invoice, customer and currency references.</p></div></div>' +
     '<div class="metrics">' + totals + '<div class="metric"><strong>' + overdue.length + '</strong><span>Overdue invoices</span></div><div class="metric"><strong>' + exceptions.length + '</strong><span>Exceptions</span></div></div>' +
     '<div class="report-line"><span>' + a.sourceCounts.invoices + ' invoices · ' + a.sourceCounts.payments + ' payments · ' + esc(a.asOf) + '</span><span>Persisted assessment</span></div>' +
     '<section class="result-section"><div class="result-section-head"><div><div class="section-kicker">RECONCILIATION</div><h3>Invoice position</h3></div></div><div class="table-wrap"><table><thead><tr><th>Invoice</th><th>Customer</th><th>Outstanding</th><th>Status</th><th>Evidence</th></tr></thead><tbody>' +
