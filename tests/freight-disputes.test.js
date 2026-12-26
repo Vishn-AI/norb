@@ -84,8 +84,8 @@ test("contradictory source records block closure even when a verifier attests bo
 });
 
 test("rejects invalid currencies, unsafe amounts, duplicate IDs and orphan reversals", async () => {
-  assert.rejects(() => evaluateFreightDispute({ ...input, invoice: { ...input.invoice, currency: "US" } }), /three-letter currency/);
-  assert.rejects(() => evaluateFreightDispute({ ...input, invoice: { ...input.invoice, total_minor: 10.5 } }), /positive integer/);
+  await assert.rejects(() => evaluateFreightDispute({ ...input, invoice: { ...input.invoice, currency: "US" } }), /three-letter currency/);
+  await assert.rejects(() => evaluateFreightDispute({ ...input, invoice: { ...input.invoice, total_minor: 10.5 } }), /positive integer/);
   const duplicate = structuredClone(input);
   duplicate.ledger_entries.push({ ...duplicate.ledger_entries[0] });
   await assert.rejects(() => evaluateFreightDispute(duplicate), /unique/);
