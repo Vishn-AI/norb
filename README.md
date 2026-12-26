@@ -130,3 +130,6 @@ Sesha also exposes a stateless evidence-backed investigation API and **Investiga
 - `POST /api/finance/analyze`, `/api/investigations/export`, `/api/investigations/approvals/decision`.
 
 All execution is draft-only (`external_side_effects: 0`); briefings report `insufficient_history` when no prior snapshot is supplied. Run `node scripts/dev-pages-server.mjs 4178` to exercise the exact Pages Function + service-binding proxy locally. Full details: `docs/ops-intel-investigations.md`.
+
+
+Order exception reviews are retained in a session-scoped Durable Object case register. The public evaluation does not provide authenticated tenant isolation or a live commerce connector.
