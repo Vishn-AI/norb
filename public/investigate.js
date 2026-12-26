@@ -1,6 +1,6 @@
 import { answerReportQuestion } from "./report-questions.js";
 
-// Sesha Investigate workbench — client UI for the stateless evidence-backed operations engine.
+// Vishn Operations Investigate workbench — client UI for the stateless evidence-backed operations engine.
 // Talks only to same-origin /api/investigations/* endpoints. Never sends drafts externally.
 
 const root = document.getElementById("investigate-panel");
@@ -24,7 +24,7 @@ function shellHtml() {
   return `
     <div class="inv-topbar">
       <div>
-        <div class="inv-kicker">SESHA / OPERATIONS INTELLIGENCE</div>
+        <div class="inv-kicker">VISHN OPERATIONS / OPERATIONS INTELLIGENCE</div>
         <h2>Investigate business operations</h2>
         <p class="inv-sub">Reconcile invoice, payment and expense records. Trace each finding to its source rows, expose uncertainty and verify every calculation. External actions remain approval-controlled.</p>
       </div>
@@ -296,7 +296,7 @@ function renderTab(r, cur) {
           <ul class="inv-kv">${h.actions.map((a) => `<li>${esc(a.action)} ${a.finding_id ? `<code>(${esc(a.finding_id)})</code>` : ""} ${a.requires_human_approval ? "<em>· human approval required</em>" : ""}</li>`).join("")}</ul>
         </div>
       `).join("")}
-      <h4 class="inv-h4-top-lg">Draft communications (never sent by Sesha)</h4>
+      <h4 class="inv-h4-top-lg">Draft communications (never sent by Vishn Operations)</h4>
       <p class="inv-muted">${esc(r.execution.approval_policy || "")}</p>
       ${r.execution.drafts.map((d) => renderDraft(d)).join("")}
       <h4 class="inv-h4-top-lg">Limitations of this analysis</h4>
@@ -402,7 +402,7 @@ function buildExport(format) {
     return { content: rows.map((row) => row.map(csvEscape).join(",")).join("\r\n"), mime: "text/csv", name: `${id}-tasks.csv` };
   }
   const md = [
-    `# Sesha Investigation ${id}`,
+    `# Vishn Operations Investigation ${id}`,
     "",
     `> ${r.data_provenance.label}`,
     `As of ${r.as_of} · Verification: ${r.verification_status} · External side effects: ${r.execution.external_side_effects}`,
