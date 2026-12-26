@@ -163,7 +163,7 @@ export class SeshaState {
         const saved=await this.store.createOrderExceptionReview(reviewRecord,cases);
         return json({ok:true,result,review_record:reviewRecord,saved_cases:saved.savedCases},201);
       }
-      const orderCase=path.match(/^\\/api\\/order-exceptions\\/cases\\/([a-f0-9-]{36})$/i);
+      const orderCase=path.match(/^\/api\/order-exceptions\/cases\/([a-f0-9-]{36})$/i);
       if(method==="GET"&&orderCase){
         const item=await this.store.getOrderExceptionCase(orderCase[1]);
         if(!item)return json({error:"Order exception case not found."},404);
