@@ -3,7 +3,15 @@ const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => 
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 }[char]));
 
-$("#as-of").value = new Date().toISOString().slice(0, 16);
+const now = new Date();
+$("#as-of").value = [
+  now.getFullYear(),
+  String(now.getMonth() + 1).padStart(2, "0"),
+  String(now.getDate()).padStart(2, "0")
+].join("-") + "T" + [
+  String(now.getHours()).padStart(2, "0"),
+  String(now.getMinutes()).padStart(2, "0")
+].join(":");
 
 $("#orders-file").addEventListener("change", async (event) => {
   const file = event.target.files?.[0];
