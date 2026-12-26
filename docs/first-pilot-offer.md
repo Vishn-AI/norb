@@ -1,83 +1,100 @@
-# Sesha — First Customer Pilot
+# Freight invoice short-pay pilot
 
-**Offer:** A supervised, read-only financial-operations investigation  
-**Product:** Sesha by Vishn AI  
-**Status:** Available for a scoped evaluation; not a production financial service
+**Product:** Conrad, by Vishn (working product identity)  
+**Initial vertical:** Freight carriers, freight brokers and 3PL finance operations  
+**Workflow:** Disputed and short-paid freight invoices  
+**Release state:** Evaluation workflow implemented; trusted source verification and production customer-data controls are not yet configured.
 
-## The problem
+## Customer problem
 
-Finance teams often spend time reconciling invoice and payment exports, locating overdue balances, investigating unmatched cash, checking duplicate-billing candidates and assembling exception reports. The work is repetitive, but mistakes matter.
+A freight invoice may be paid short because a shipper or payer disputes a rate, detention, layover, lumper charge, fuel surcharge, shortage, damage, late delivery or another accessorial. The finance team must reconcile the invoice, remittance advice, rate confirmation, proof of delivery, accessorial approval, credit notes and accounting ledger. The work is fragmented and the evidence can conflict.
 
-Sesha investigates supplied financial records and selected public business information. It returns structured findings with source references, reasoning, uncertainty, verification status and draft next steps.
+The initial buyer hypothesis is a freight carrier, broker or 3PL finance/AR team handling enough short-pay exceptions that manual case assembly is costly. Validate this with interviews before treating it as established demand.
 
-## What the first pilot evaluates
+## What the evaluation workflow does today
 
-Start with one workflow, preferably receivables and payment reconciliation.
+Open `/freight-dispute.html` in the deployed workbench or run the app locally.
 
-Sesha can currently:
-- ingest supplied invoice, payment and expense CSV/JSON records;
-- calculate receivables ageing and outstanding balances;
-- identify unmatched or unapplied payments and record mismatches;
-- flag potential duplicate invoices and selected expense anomalies;
-- inspect a public business website within defined fetch limits;
-- produce source-linked findings, uncertainty and verification status;
-- export a report and findings/task registers.
+The case evaluator:
+- validates invoice identity, currency and integer-minor-unit amounts;
+- reconciles remittance against posted payment ledger entries;
+- accounts for payment and credit reversals;
+- records deduction codes and reviewer decisions;
+- checks accepted deductions against posted credit notes;
+- preserves evidence references and timestamps;
+- flags contradictory, missing and unverified evidence;
+- calculates the remaining invoice balance;
+- refuses closure unless the accounting invariants and a trusted source-verification attestation both pass.
 
-The system is deterministic in its current financial analysis path. Its registered workers are bounded computational roles, not separate general-purpose language models. External LLM calls for financial findings are zero.
+The public API deliberately ignores user-supplied claims that evidence is verified. There is no trusted document or accounting source adapter configured, so public evaluations remain unverified and cannot close cases. This is intentional, not a cosmetic limitation.
 
-## Pilot sequence
+## Evidence needed for a real case
 
-1. **Fit discussion:** choose one recurring workflow and define what a useful result would look like.
-2. **Evidence agreement:** identify the required CSV fields, source limitations and a safe data-handling method.
-3. **Baseline:** record the current manual process, elapsed time and how findings are checked.
-4. **Evaluation:** run Sesha on synthetic or appropriately anonymised records.
-5. **Review:** inspect every material finding against the original records; record false positives, missed cases and unresolved items.
-6. **Decision:** compare the result with the baseline and decide whether a further, paid and properly secured engagement is justified.
+A customer-side operator should be able to assemble:
+1. Invoice and invoice line items.
+2. Remittance advice or payment detail.
+3. Rate confirmation or contract/rate schedule.
+4. Proof of delivery.
+5. Time records or accessorial approvals where relevant.
+6. Credit notes and reversals.
+7. Authoritative posted-ledger entries.
 
-## Deliverables
+Start with synthetic examples. Do not upload confidential customer, bank, driver, employee or shipment data to the public evaluation deployment. Production data requires authentication, tenant isolation, secure storage, retention/deletion controls, access audit, written data terms and a security review.
 
-- A structured investigation report.
-- Evidence-linked findings and exception register.
-- Exportable task register for human follow-up.
-- A short review of confirmed findings, false positives, missed cases and limitations.
-- A measured comparison with the agreed manual baseline, where baseline data is available.
+## Deliverable
 
-## Success measures
+For each evaluated case:
+- a stable case identifier;
+- invoice/remittance/ledger arithmetic;
+- a deduction register;
+- a source-linked evidence register;
+- missing and contradictory evidence;
+- a list of unresolved decisions;
+- a closure eligibility result;
+- a machine-readable evaluation export.
 
-Agree these before the evaluation:
-- time required to complete the investigation;
-- proportion of findings confirmed by the operator;
-- false-positive and missed-exception rates;
-- completeness of source references;
-- number of unresolved or ambiguous records;
-- human review time;
-- cost per verified finding or completed review.
+The product does not submit claims, email shippers, contact customers, change ledgers or promise recovered money. A human operator remains responsible for decisions and external actions.
 
-Do not use a single average to conceal serious errors. Sesha does not promise collections, recovered revenue, savings or accounting correctness.
+## Pilot design
 
-## Data and operational boundaries
+Run a short, bounded evaluation with one finance team and one agreed dispute category first (for example, detention or rate variance).
 
-The current public deployment is an evaluation workbench, not a production multi-tenant financial service. It does not have accepted production organisation identity, tenant isolation, security review or live accounting/bank connectors.
+Before testing, agree:
+- the source records and permitted data fields;
+- the current manual handling time per case;
+- how the customer determines whether a dispute is valid;
+- how a recovered amount is confirmed in the accounting ledger;
+- the review sample and acceptance threshold.
 
-- Use synthetic, public or appropriately anonymised data only.
-- Do not upload bank credentials, account numbers, personal data or confidential customer records to the public deployment.
-- No bank, accounting-ledger or CRM changes are made.
-- No customer communications are sent.
-- All recommended actions remain drafts for human review.
-- A tool response or generated finding is not proof of a business outcome.
+Measure:
+- cases triaged;
+- percentage of evidence references that resolve;
+- confirmed valid-dispute precision;
+- missed valid disputes;
+- false-positive rate;
+- human minutes per case;
+- time from case opening to human decision;
+- cash actually received and posted against the original invoice.
 
-A customer wishing to use confidential records needs a separately reviewed environment, written data-handling terms, access controls, retention and deletion arrangements, and an agreed security review before data is accepted.
+A claim submitted, a credit note issued, a promise to pay or a model-generated answer is not a recovery. Count recovered money only after the authoritative ledger/bank record shows receipt and allocation.
 
-## Commercial structure
+## Commercial hypothesis
 
-The initial product demonstration and fit discussion are intended to let a prospect inspect value before making a commitment. A subsequent paid pilot should have a written scope, success measures, fee, timeline, data boundaries and acceptance criteria agreed in advance. No fee, delivery date or outcome is implied by this document.
+The first commercial model to test is a bounded paid diagnostic or pilot, followed by a fee tied to independently confirmed net cash recovery only if a qualified professional confirms that the arrangement is lawful and contractually appropriate in the relevant jurisdiction. An illustrative percentage is not a validated price, a forecast or a promise.
 
-Commercial agreements, payment handling and customer data commitments must be reviewed and handled with appropriate adult and professional oversight.
+Do not charge a percentage of claimed amounts, accepted deductions or credit notes as if they were cash recovered. Define attribution, reversals, disputes, taxes, payment timing, exclusions and audit rights in writing before any success fee.
 
-## How to begin
+## Launch blockers
 
-Use the Sesha workbench at https://sesha.pages.dev. For a first discussion, use the non-confidential enquiry route on the Vishn website. Do not post customer data or personal contact details in public GitHub issues.
+- No trusted read-only accounting or document-verification adapter.
+- No production authentication or tenant isolation in the public workbench.
+- No secure production customer-data intake, storage and deletion workflow.
+- No freight customer has validated the taxonomy or pilot value yet.
+- No independently measured recovery or time-saving result exists.
+- No contract, payment collection or legal/compliance process is configured.
 
-## Honest status
+These are real dependencies. A green test suite cannot satisfy them.
 
-Sesha is a bounded operational investigation product. It is not a frontier general-purpose AI model, autonomous accountant, bank reconciliation authority or production-ready multi-tenant SaaS. The purpose of the first pilot is to establish whether its current, inspectable capabilities solve one real problem well enough to justify the next investment.
+## How to start a pilot conversation
+
+Discuss the problem using synthetic examples only. Do not request or receive confidential source records through public GitHub issues. Any commercial agreement, customer-data handling and payment arrangements require appropriate adult and professional oversight.
