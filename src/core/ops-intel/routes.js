@@ -4,6 +4,7 @@
  */
 
 import { analyzeFinance } from "./finance-engine.js";
+import { evaluateFreightDispute } from "./freight-disputes.js";
 import { normalizeRecords } from "./csv-ingest.js";
 import { WORKER_CONTRACTS } from "./workers.js";
 import {
@@ -15,7 +16,8 @@ import {
 const OWNED_PREFIXES = [
   "/api/investigations",
   "/api/ops-intel",
-  "/api/finance/analyze"
+  "/api/finance/analyze",
+  "/api/freight-disputes"
 ];
 
 function jsonResponse(body, status = 200, extraHeaders = {}) {
@@ -120,6 +122,26 @@ export async function handleOpsIntelRequest(request, deps = {}) {
       const body = await readJsonBody(request);
       const report = await runInvestigation(body, deps);
       return jsonResponse({ ok: true, report });
+    }
+
+    if (method === "GET" && clean === "/api/freight-disputes/capabilities") {
+      return jsonResponse({
+        ok: true,
+        workflow: "freight_invoice_short_pay_dispute",
+        capabilities: ["invoice_remittance_reconciliation", "payment_reversal_accounting", "deduction_register", "evidence_provenance", "conflict_detection", "credit_note_reconciliation"],
+        evidence_verification: "not_configured",
+        closure_policy: "Cases cannot close from user-supplied references or model output. A trusted server-side source verifier and fully reconciled posted ledger are required.",
+        external_actions: false,
+        customer_contact: false,
+        ledger_writes: false,
+        supported_deduction_codes: ["rate_variance", "detention", "layover", "lumper", "fuel_surcharge", "shortage", "damage", "late_delivery", "accessorial", "other"]
+      });
+    }
+
+    if (method === "POST" && clean === "/api/freight-disputes/evaluate") {
+      const body = await readJsonBody(request);
+      const result = await evaluateFreightDispute(body);
+      return jsonResponse({ ok: true, result, operational_boundary: "Read-only case evaluation. No claim is submitted, no customer is contacted and no accounting record is changed." });
     }
 
     if (method === "POST" && clean === "/api/finance/analyze") {
