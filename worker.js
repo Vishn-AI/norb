@@ -15,7 +15,7 @@ const safeId=value=>typeof value==="string"&&/^[a-f0-9-]{36}$/i.test(value);
 class DurableStore {
   constructor(storage){this.storage=storage;this.lock=Promise.resolve();}
   async init(){if(!await this.storage.get("state"))await this.storage.put("state",{responsibilities:[],assets:[],approvals:[],deliveries:[],evidence:[],receivablesAssessments:[],receivablesPlans:[],orderExceptionReviews:[],orderExceptionCases:[]});}
-  async read(){return await this.storage.get("state")||{responsibilities:[],assets:[],approvals:[],deliveries:[],evidence:[],receivablesAssessments:[],receivablesPlans:[],orderExceptionReviews:[],orderExceptionCases:[]};}
+  async read(){const state=await this.storage.get("state")||{responsibilities:[],assets:[],approvals:[],deliveries:[],evidence:[],receivablesAssessments:[],receivablesPlans:[],orderExceptionReviews:[],orderExceptionCases:[]};state.orderExceptionReviews??=[];state.orderExceptionCases??=[];return state;}
   async transaction(mutator){
     const run=this.lock.then(()=>this.storage.transaction(async tx=>{
       const state=await tx.get("state")||{responsibilities:[],assets:[],approvals:[],deliveries:[],evidence:[],receivablesAssessments:[],receivablesPlans:[],orderExceptionReviews:[],orderExceptionCases:[]};
