@@ -96,7 +96,7 @@ Sesha distinguishes proposed, prepared, approved, executed, provider-accepted an
 
 ## First customer pilot
 
-The prospect-facing scope, evaluation sequence, deliverables, success measures and data boundaries are documented in [docs/first-pilot-offer.md](docs/first-pilot-offer.md). The first engagement should evaluate one read-only workflow on synthetic or appropriately anonymised records. Do not accept confidential production data until the identity, tenant-isolation, security and data-handling gates in [docs/production-readiness.md](docs/production-readiness.md) are met.
+The original freight short-pay pilot scope is documented in [docs/first-pilot-offer.md](docs/first-pilot-offer.md). The concise first-customer offer, qualification questions, deliverables, acceptance measures and prospect message are in [docs/first-customer-pilot.md](docs/first-customer-pilot.md). The first engagement should evaluate one read-only workflow on synthetic or appropriately anonymised records. Do not accept confidential production data until the identity, tenant-isolation, security and data-handling gates in [docs/production-readiness.md](docs/production-readiness.md) are met.
 
 ## Stage 1–2 receivables workbench
 
