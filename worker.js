@@ -14,11 +14,11 @@ const safeId=value=>typeof value==="string"&&/^[a-f0-9-]{36}$/i.test(value);
 
 class DurableStore {
   constructor(storage){this.storage=storage;this.lock=Promise.resolve();}
-  async init(){if(!await this.storage.get("state"))await this.storage.put("state",{responsibilities:[],assets:[],approvals:[],deliveries:[],evidence:[],receivablesAssessments:[],receivablesPlans:[]});}
-  async read(){return await this.storage.get("state")||{responsibilities:[],assets:[],approvals:[],deliveries:[],evidence:[],receivablesAssessments:[],receivablesPlans:[]};}
+  async init(){if(!await this.storage.get("state"))await this.storage.put("state",{responsibilities:[],assets:[],approvals:[],deliveries:[],evidence:[],receivablesAssessments:[],receivablesPlans:[],orderExceptionReviews:[],orderExceptionCases:[]});}
+  async read(){return await this.storage.get("state")||{responsibilities:[],assets:[],approvals:[],deliveries:[],evidence:[],receivablesAssessments:[],receivablesPlans:[],orderExceptionReviews:[],orderExceptionCases:[]};}
   async transaction(mutator){
     const run=this.lock.then(()=>this.storage.transaction(async tx=>{
-      const state=await tx.get("state")||{responsibilities:[],assets:[],approvals:[],deliveries:[],evidence:[],receivablesAssessments:[],receivablesPlans:[]};
+      const state=await tx.get("state")||{responsibilities:[],assets:[],approvals:[],deliveries:[],evidence:[],receivablesAssessments:[],receivablesPlans:[],orderExceptionReviews:[],orderExceptionCases:[]};
       const result=await mutator(state);await tx.put("state",state);return result;
     }));
     this.lock=run.catch(()=>{});return run;
@@ -33,6 +33,27 @@ class DurableStore {
   async listReceivablesAssessments(){return (await this.read()).receivablesAssessments;}
   async addReceivablesPlan(item){return this.transaction(s=>{s.receivablesPlans.unshift(item);return item;});}
   async listReceivablesPlans(){return (await this.read()).receivablesPlans;}
+  async createOrderExceptionReview(review,cases){
+    if(!review||typeof review!=="object"||!Array.isArray(cases))throw new Error("Review and case records are required.");
+    return this.transaction(state=>{
+      state.orderExceptionReviews??=[];
+      state.orderExceptionCases??=[];
+      state.orderExceptionReviews.unshift(review);
+      state.orderExceptionReviews=state.orderExceptionReviews.slice(0,200);
+      state.orderExceptionCases.unshift(...cases.slice(0,1000));
+      state.orderExceptionCases=state.orderExceptionCases.slice(0,1000);
+      return {review,savedCases:Math.min(cases.length,1000)};
+    });
+  }
+  async listOrderExceptionReviews(limit=20){
+    return (await this.read()).orderExceptionReviews.slice(0,Math.max(1,Math.min(100,Number(limit)||20)));
+  }
+  async listOrderExceptionCases(limit=100){
+    return (await this.read()).orderExceptionCases.slice(0,Math.max(1,Math.min(500,Number(limit)||100)));
+  }
+  async getOrderExceptionCase(id){
+    return (await this.read()).orderExceptionCases.find(item=>item.case_id===id)||null;
+  }
 }
 
 export class SeshaState {
@@ -49,7 +70,7 @@ export class SeshaState {
   }
   async fetch(request){
     await this.ready;
-    const opsLocal = await handleOpsIntelRequest(request);
+    const opsLocal = await handleOpsIntelRequest(request, { store: this.store });
     if (opsLocal) return opsLocal;
     const url=new URL(request.url),path=url.pathname,method=request.method;
     const readBody=async()=>{const raw=await request.text();if(raw.length>1024*1024)throw Object.assign(new Error("Request exceeds 1 MB."),{statusCode:413});return raw?JSON.parse(raw):{};};
@@ -139,8 +160,6 @@ export class SeshaState {
 
 export default {
   async fetch(request,env){
-    const opsLocal = await handleOpsIntelRequest(request);
-    if (opsLocal) return opsLocal;
     const url = new URL(request.url);
     if (request.method === "GET" && url.pathname === "/api/health") {
       return json({ok:true,service:"sesha",persistence:"durable-object-sqlite",mode:"event_driven_vishn_intelligence",modelFree:true,intelligenceEngine:"vishn-independent-intelligence",backgroundExecution:"event_driven",emailDeliveryConfigured:Boolean(env.SESHA_EMAIL_API_KEY&&env.SESHA_EMAIL_FROM)});
