@@ -49,6 +49,19 @@ Sesha now includes a deterministic receivables assessment endpoint:
 
 This is a bounded reconciliation control, not a bank integration: it does not establish bank settlement or source completeness. Source data must be supplied by an authorised operator or future connector.
 
+
+## Freight invoice dispute evaluation
+
+The first narrow vertical slice is available at `/freight-dispute.html` in the workbench:
+
+- `GET /api/freight-disputes/capabilities` reports the implemented workflow and its current limits.
+- `POST /api/freight-disputes/evaluate` reconciles a freight invoice, remittance, posted payments/reversals, credit notes and deduction evidence.
+- The evaluator uses integer minor units, preserves evidence references, flags contradictions and refuses closure unless the ledger reconciles and a trusted server-side verifier attests to the source evidence.
+- The public deployment has no trusted source verifier, customer identity, tenant isolation or accounting connector configured. It therefore treats user-supplied evidence as unverified and never closes a case. This is a deliberate safety boundary.
+- The page includes a synthetic case fixture at `/templates/freight-dispute-case.json`; use synthetic or appropriately authorised non-confidential records only.
+
+This is an evaluation workflow, not a collections service. It does not submit claims, contact shippers, alter accounting records or guarantee recovered cash. See [the freight dispute pilot scope](docs/first-pilot-offer.md).
+
 ## User dialogue
 
 `POST /api/intelligence/respond` accepts `{ "message": "..." }` and returns a response from Vishn's native dialogue kernel. The assistant identity shown in the Sesha interface is Vishn AI. Supported questions are answered from persisted responsibility records and the latest receivables assessment, including blocked work, recent activity, invoice details, overdue balances and unmatched payments. Replies include evidence references, suggested next steps and explicit limitations. Unsupported general-knowledge questions receive an honest capability-boundary response; no external model is silently substituted.
