@@ -49,7 +49,8 @@ $("#run-review").addEventListener("click", async () => {
     });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error?.message || "Order review failed.");
-    render(payload.result);
+    render(payload.result, payload.saved_cases || 0);
+    await loadSavedCases();
   } catch (error) {
     errorNode.textContent = error.message || "Order review failed.";
   } finally {
@@ -58,7 +59,35 @@ $("#run-review").addEventListener("click", async () => {
   }
 });
 
-function render(result) {
+$("#refresh-cases").addEventListener("click", loadSavedCases);
+void loadSavedCases();
+
+async function loadSavedCases() {
+  const root = $("#saved-cases");
+  const button = $("#refresh-cases");
+  if (!root) return;
+  if (button) button.disabled = true;
+  try {
+    const response = await fetch("/api/order-exceptions/cases?limit=100");
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error?.message || "Saved cases could not be loaded.");
+    const cases = payload.cases || [];
+    root.innerHTML = cases.length ? cases.map(item =>
+      '<article class="saved-case">' +
+      '<div class="saved-case-meta">' + escapeHtml(item.status) + ' · ' + escapeHtml(item.priority) + '<br>' + escapeHtml(item.type) + '</div>' +
+      '<div><h3>' + escapeHtml(item.title) + ' — ' + escapeHtml(item.order_id) + '</h3>' +
+      '<p>' + escapeHtml(item.explanation) + '</p>' +
+      '<p><strong>Next step:</strong> ' + escapeHtml(item.recommended_next_step) + '</p>' +
+      '<div class="saved-case-id">' + escapeHtml(item.case_id) + '</div></div></article>'
+    ).join("") : "<p>No saved cases in this session. Run a review to create follow-up records.</p>";
+  } catch (error) {
+    root.innerHTML = '<p class="order-error">' + escapeHtml(error.message || "Saved cases could not be loaded.") + '</p>';
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+function render(result, savedCases = 0) {
   const root = $("#order-results");
   const summary = result.summary;
   root.innerHTML = `
@@ -79,6 +108,6 @@ function render(result) {
           <div class="order-evidence">${item.evidence.map((e) => escapeHtml(e.field) + " = " + escapeHtml(JSON.stringify(e.value))).join(" · ")}</div>
         </div>
       </article>`).join("") : "<p>No exceptions were identified in the supplied snapshot. This does not establish that the source system is complete or error-free.</p>"}
-    <div class="order-boundary">Input consistency checked. External source verification: not configured. External actions executed: 0.</div>
+    <div class="order-boundary">Input consistency checked. ${savedCases} follow-up case(s) saved to this session. External source verification: not configured. External actions executed: 0.</div>
   `;
 }
