@@ -80,7 +80,7 @@ function render(result, reviewRecord = null) {
           <div class="order-evidence">${item.evidence.map((e) => escapeHtml(e.field) + " = " + escapeHtml(JSON.stringify(e.value))).join(" · ")}</div>
         </div>
       </article>`).join("") : "<p>No exceptions were identified in the supplied snapshot. This does not establish that the source system is complete or error-free.</p>"}
-    <div class="order-boundary">Input consistency checked. External source verification: not configured. External actions executed: 0.${reviewRecord ? ` Saved ${payloadCaseCount(result)} case record(s) to this browser session.` : " This local review was not persisted."}</div>
+    <div class="order-boundary">Input consistency checked. External source verification: not configured. External actions executed: 0.${reviewRecord ? ` Saved ${payloadCaseCount(result)} case record(s) to this workspace.` : " This local review was not persisted."}</div>
   `;
 }
 
@@ -100,7 +100,7 @@ async function loadSavedCases() {
 function renderSavedCases(cases) {
   const root = $("#saved-cases");
   if (!cases.length) {
-    root.innerHTML = '<p class="saved-empty">No saved cases in this browser session.</p>';
+    root.innerHTML = '<p class="saved-empty">No saved cases in this workspace.</p>';
     return;
   }
   root.innerHTML = cases.map(item => `
