@@ -6,6 +6,7 @@
 import { analyzeFinance } from "./finance-engine.js";
 import { evaluateFreightDispute } from "./freight-disputes.js";
 import { reviewOrderExceptions } from "./order-exceptions.js";
+import { createOrderExceptionCaseRecords } from "./order-exception-ledger.js";
 import { normalizeRecords } from "./csv-ingest.js";
 import { WORKER_CONTRACTS } from "./workers.js";
 import {
@@ -133,7 +134,7 @@ export async function handleOpsIntelRequest(request, deps = {}) {
         input: ["order_id", "status", "fulfillment_status", "created_at", "promised_ship_at", "shipped_at", "last_tracking_event_at", "expected_delivery_at", "delivered_at"],
         exception_types: ["overdue_fulfillment", "missing_ship_promise", "stalled_tracking", "delivery_past_estimate", "duplicate_order_record"],
         limits: { max_orders: 5000, default_stale_tracking_hours: 48, max_stale_tracking_hours: 720 },
-        persistence: "not_enabled_for_this_stateless_review_endpoint",
+        persistence: deps.store ? "local_persistent_store" : "not_enabled_without_a_store_adapter",
         external_actions: false,
         source_verification: "not_configured",
         note: "Reviews merchant-supplied order exports. Findings require confirmation against the authoritative commerce system; no records are changed."
@@ -145,7 +146,34 @@ export async function handleOpsIntelRequest(request, deps = {}) {
       let result;
       try { result = reviewOrderExceptions(body); }
       catch (error) { throw new OpsIntelError("INVALID_INPUT", String(error?.message || "Invalid order review input."), 400); }
-      return jsonResponse({ ok: true, result, operational_boundary: "Read-only review of supplied order records. No live commerce system was queried and no external action was executed." });
+      let review_record = null, saved_cases = 0;
+      if (deps.store) {
+        const cases = createOrderExceptionCaseRecords(result);
+        review_record = {
+          review_id: result.review_id,
+          generated_at: result.generated_at,
+          summary: result.summary,
+          source: result.source
+        };
+        const saved = await deps.store.createOrderExceptionReview(review_record, cases);
+        saved_cases = saved.savedCases;
+      }
+      return jsonResponse({
+        ok: true, result, review_record, saved_cases,
+        operational_boundary: "Read-only review of supplied order records. No live commerce system was queried and no external action was executed."
+      });
+    }
+
+    if (method === "GET" && clean === "/api/order-exceptions/cases") {
+      if (!deps.store) throw new OpsIntelError("PERSISTENCE_UNAVAILABLE", "A persistent store is required to list saved cases.", 503);
+      const limit = Number(new URL(request.url).searchParams.get("limit") || 100);
+      return jsonResponse({ ok: true, cases: await deps.store.listOrderExceptionCases(limit) });
+    }
+
+    if (method === "GET" && clean === "/api/order-exceptions/reviews") {
+      if (!deps.store) throw new OpsIntelError("PERSISTENCE_UNAVAILABLE", "A persistent store is required to list saved reviews.", 503);
+      const limit = Number(new URL(request.url).searchParams.get("limit") || 20);
+      return jsonResponse({ ok: true, reviews: await deps.store.listOrderExceptionReviews(limit) });
     }
 
     if (method === "GET" && clean === "/api/freight-disputes/capabilities") {
