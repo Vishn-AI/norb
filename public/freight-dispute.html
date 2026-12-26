@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f7f7f5">
+  <meta name="description" content="Evidence-led freight invoice short-pay and dispute case evaluation.">
+  <title>Freight dispute review · Sesha</title>
+  <link rel="stylesheet" href="/freight-dispute.css">
+  <script type="module" src="/freight-dispute.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <nav><a href="/">← Sesha workspace</a><span>VISHN / FREIGHT OPERATIONS</span></nav>
+    <header>
+      <p class="eyebrow">FREIGHT INVOICE DISPUTES / PILOT WORKFLOW</p>
+      <h1>Short-paid invoices.<br><em>Evidence before closure.</em></h1>
+      <p class="lead">Reconcile the invoice, remittance and posted ledger. Register each deduction and its source references. Keep unresolved or unverified evidence visible.</p>
+    </header>
+    <section class="notice" role="note">
+      <strong>Evaluation environment</strong>
+      <p>Use synthetic records or data you are authorised to share. Do not upload bank details, personal data, confidential customer records or credentials. This tool is read-only: it does not contact carriers, submit claims, change accounting records or recover money.</p>
+    </section>
+    <section class="workspace">
+      <div class="section-head"><div><p class="eyebrow">01 / CASE INPUT</p><h2>Provide a dispute case</h2></div><div class="tools"><button id="load-example" class="secondary" type="button">Load synthetic example</button><label class="file secondary">Open JSON<input id="case-file" type="file" accept=".json,application/json"></label></div></div>
+      <label for="case-json">Case record (JSON)</label>
+      <textarea id="case-json" spellcheck="false" aria-describedby="schema-help"></textarea>
+      <p class="help" id="schema-help">The example defines the required structure. Monetary amounts use integer minor units: 125000 = USD 1,250.00. Evidence references are treated as unverified unless a trusted server-side verifier is configured.</p>
+      <div class="actions"><button id="evaluate" type="button">Evaluate dispute →</button><span id="status" role="status" aria-live="polite">Ready for a synthetic or authorised case.</span></div>
+    </section>
+    <section id="results" class="results" aria-live="polite" hidden></section>
+    <footer><span>Vishn · Operational verification research</span><span>Read-only / no external actions</span></footer>
+  </main>
+</body>
+</html>
